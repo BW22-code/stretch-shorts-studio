@@ -1,0 +1,230 @@
+import { describe, it, expect, afterAll } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { inspectVideo } from "../scripts/inspect-video.mjs";
+import { createDemoFootage } from "../scripts/create-demo-footage.mjs";
+import { validateAndSyncEpisode } from "../scripts/sync-episode.mjs";
+import { TimingsSchema } from "../src/schema/episode";
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "stretch-shorts-test-"));
+
+afterAll(() => {
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
+});
+
+describe("media & voice timing pipeline", () => {
+  it("generates a 1080x1920 30fps studio demo MP4 and inspects it via ffprobe", () => {
+    const outPath = path.join(tmpRoot, "demo.mp4");
+    createDemoFootage(outPath, 3);
+
+    expect(fs.existsSync(outPath)).toBe(true);
+    const meta = inspectVideo(outPath);
+    expect(meta.width).toBe(1080);
+    expect(meta.height).toBe(1920);
+    expect(Math.round(meta.fps)).toBe(30);
+    expect(meta.durationSec).toBeGreaterThanOrEqual(2.8);
+    expect(meta.durationSec).toBeLessThanOrEqual(3.5);
+  });
+
+  it("synthesizes mock TTS voiceover and valid timings.json with beats and pauses", () => {
+    const epDir = path.join(tmpRoot, "ep-tts");
+    fs.mkdirSync(epDir, { recursive: true });
+    const epPath = path.join(epDir, "episode.json");
+    fs.writeFileSync(
+      epPath,
+      JSON.stringify({
+        slug: "ep-tts",
+        title: "흉추 회전 스트레칭",
+        repBadge: "8~10회 × 2세트",
+        audio: { mode: "tts", voice: "ko-KR-SunHiNeural", rate: "+0%" },
+        video: { clips: [{ src: "demo/thoracic-demo.mp4" }] },
+        segments: [
+          {
+            id: "hook",
+            text: "허리 아픈데 **등부터** 풀어야 하는 이유",
+            pauseAfterMs: 400,
+          },
+          {
+            id: "long",
+            text: "벽을 보고 서서 양팔을 T자로 가볍게 댄 뒤 한쪽 팔을 **머리 위로** 크게 돌리며 시선으로 손끝을 따라가 주세요",
+            pauseAfterMs: 600,
+          },
+        ],
+      })
+    );
+
+    const timings = validateAndSyncEpisode(epDir, { mockAudio: true, force: true });
+    const validated = TimingsSchema.parse(timings);
+
+    expect(fs.existsSync(path.join(epDir, "voice.mp3"))).toBe(true);
+    expect(fs.existsSync(path.join(epDir, "timings.json"))).toBe(true);
+    expect(validated.segments).toHaveLength(2);
+    expect(validated.segments[0].startMs).toBe(0);
+    expect(validated.segments[0].endMs).toBeGreaterThan(validated.segments[0].speechEndMs);
+    expect(validated.segments[1].startMs).toBe(validated.segments[0].endMs);
+    expect(validated.segments[1].beats.length).toBeGreaterThanOrEqual(2);
+    expect(validated.totalDurationMs).toBeGreaterThanOrEqual(validated.segments[1].endMs);
+  });
+
+  it("validates audio.mode = 'file' with valid user-supplied voice.mp3 and timings.json", () => {
+    const epDir = path.join(tmpRoot, "ep-file-ok");
+    fs.mkdirSync(epDir, { recursive: true });
+    // Copy mock voice from previous test or create a 4s mp3
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=44100:cl=stereo",
+        "-t",
+        "4",
+        "-c:a",
+        "libmp3lame",
+        path.join(epDir, "voice.mp3"),
+      ],
+      { stdio: "pipe" }
+    );
+
+    fs.writeFileSync(
+      path.join(epDir, "episode.json"),
+      JSON.stringify({
+        slug: "ep-file-ok",
+        title: "발목 펌핑",
+        repBadge: "15회 × 2세트",
+        audio: { mode: "file", file: "voice.mp3" },
+        video: { clips: [{ src: "input/a.mp4" }] },
+        segments: [
+          { id: "s1", text: "발끝을 **5초** 밀어주세요" },
+          { id: "s2", text: "다시 **5초** 당겨주세요" },
+        ],
+      })
+    );
+
+    fs.writeFileSync(
+      path.join(epDir, "timings.json"),
+      JSON.stringify({
+        totalDurationMs: 4000,
+        segments: [
+          {
+            id: "s1",
+            startMs: 0,
+            speechEndMs: 1800,
+            endMs: 2000,
+            beats: [{ text: "발끝을 **5초** 밀어주세요", startMs: 0, endMs: 1800 }],
+          },
+          {
+            id: "s2",
+            startMs: 2000,
+            speechEndMs: 3800,
+            endMs: 4000,
+            beats: [{ text: "다시 **5초** 당겨주세요", startMs: 2000, endMs: 3800 }],
+          },
+        ],
+      })
+    );
+
+    const synced = validateAndSyncEpisode(epDir);
+    expect(synced.segments).toHaveLength(2);
+    expect(synced.totalDurationMs).toBeGreaterThanOrEqual(3900);
+  });
+
+  it("rejects audio.mode = 'file' when segment IDs are missing or overlapping", () => {
+    const epDir = path.join(tmpRoot, "ep-file-bad");
+    fs.mkdirSync(epDir, { recursive: true });
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=44100:cl=stereo",
+        "-t",
+        "4",
+        "-c:a",
+        "libmp3lame",
+        path.join(epDir, "voice.mp3"),
+      ],
+      { stdio: "pipe" }
+    );
+
+    fs.writeFileSync(
+      path.join(epDir, "episode.json"),
+      JSON.stringify({
+        slug: "ep-file-bad",
+        title: "테스트",
+        repBadge: "10회",
+        audio: { mode: "file", file: "voice.mp3" },
+        video: { clips: [{ src: "input/a.mp4" }] },
+        segments: [
+          { id: "s1", text: "하나" },
+          { id: "s2", text: "둘" },
+        ],
+      })
+    );
+
+    // Overlapping timestamps
+    fs.writeFileSync(
+      path.join(epDir, "timings.json"),
+      JSON.stringify({
+        totalDurationMs: 4000,
+        segments: [
+          {
+            id: "s1",
+            startMs: 0,
+            speechEndMs: 2500,
+            endMs: 2500,
+            beats: [{ text: "하나", startMs: 0, endMs: 2500 }],
+          },
+          {
+            id: "s2",
+            startMs: 2000,
+            speechEndMs: 3800,
+            endMs: 4000,
+            beats: [{ text: "둘", startMs: 2000, endMs: 3800 }],
+          },
+        ],
+      })
+    );
+
+    expect(() => validateAndSyncEpisode(epDir)).toThrow(/overlap/i);
+
+    // Missing segment ID
+    fs.writeFileSync(
+      path.join(epDir, "timings.json"),
+      JSON.stringify({
+        totalDurationMs: 4000,
+        segments: [
+          {
+            id: "s1",
+            startMs: 0,
+            speechEndMs: 1800,
+            endMs: 2000,
+            beats: [{ text: "하나", startMs: 0, endMs: 1800 }],
+          },
+        ],
+      })
+    );
+
+    expect(() => validateAndSyncEpisode(epDir)).toThrow(/missing|mismatch/i);
+  });
+
+  it("emits a readable error when generate-voice.py receives a nonexistent episode file", () => {
+    const scriptPath = path.resolve("scripts/generate-voice.py");
+    let errOutput = "";
+    try {
+      execFileSync("python3", [scriptPath, path.join(tmpRoot, "nope.json")], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (err: unknown) {
+      const e = err as { stderr?: string };
+      errOutput = e.stderr ?? "";
+    }
+    expect(errOutput.toLowerCase()).toContain("not found");
+  });
+});
