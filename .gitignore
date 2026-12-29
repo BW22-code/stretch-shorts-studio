@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+.remotion/
+.superpowers/
+
+# Raw & generated media (regenerated via npm run demo / npm run build-episode)
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+public/demo/
+public/_staging/
+episodes/*/voice.mp3
+episodes/*/voice.wav
+episodes/*/timings.json
+
+# OS & editor
+.DS_Store
+*.log
+.env
+.env.*

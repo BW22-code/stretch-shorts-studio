@@ -1,0 +1,143 @@
+import { z } from "zod";
+
+export const MUSCLE_IDS = [
+  "neck",
+  "trapezius",
+  "shoulders",
+  "chest",
+  "thoracic",
+  "lumbar",
+  "glutes",
+  "hip_flexors",
+  "quads",
+  "hamstrings",
+  "calves",
+  "ankles_arch",
+] as const;
+
+export const MuscleIdSchema = z.enum(MUSCLE_IDS);
+export type MuscleId = z.infer<typeof MuscleIdSchema>;
+
+export const AnatomyDirectiveSchema = z.object({
+  view: z.enum(["front", "back", "side"]),
+  muscles: z.array(MuscleIdSchema).min(1),
+  label: z.string().min(1),
+  position: z.enum(["top-left", "mid-left"]).default("top-left"),
+  accent: z.enum(["coral", "mint"]).default("coral"),
+});
+
+export const BreathTimerDirectiveSchema = z.object({
+  mode: z.enum(["inhale", "exhale", "hold"]),
+  label: z.string().min(1),
+  durationMs: z.number().int().positive(),
+});
+
+export const PostureCueDirectiveSchema = z.object({
+  type: z.enum(["do", "dont"]),
+  text: z.string().min(1),
+});
+
+export const DirectionArrowDirectiveSchema = z.object({
+  direction: z.enum(["up", "down", "arc-left", "arc-right", "back-and-forth"]),
+  label: z.string().optional(),
+  x: z.number().min(0).max(1080),
+  y: z.number().min(0).max(1920),
+});
+
+export const IntroHookDirectiveSchema = z.object({
+  headline: z.string().min(1),
+  subline: z.string().optional(),
+});
+
+export const SegmentSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  beats: z.array(z.string().min(1)).optional(),
+  pauseAfterMs: z.number().int().min(0).default(300),
+  introHook: IntroHookDirectiveSchema.optional(),
+  anatomy: AnatomyDirectiveSchema.optional(),
+  breathTimer: BreathTimerDirectiveSchema.optional(),
+  postureCue: PostureCueDirectiveSchema.optional(),
+  arrow: DirectionArrowDirectiveSchema.optional(),
+  clipIndex: z.number().int().min(0).optional(),
+  playbackRate: z.number().positive().optional(),
+});
+
+export const VideoClipSchema = z.object({
+  src: z.string().min(1),
+  trimStartSec: z.number().min(0).optional(),
+  trimEndSec: z.number().positive().optional(),
+  playbackRate: z.number().positive().default(1),
+  loop: z.boolean().default(true),
+  muted: z.boolean().default(true),
+  cropPosition: z.string().default("center center"),
+});
+
+export const AudioConfigSchema = z.object({
+  mode: z.enum(["tts", "file"]).default("tts"),
+  voice: z.string().default("ko-KR-SunHiNeural"),
+  rate: z.string().default("+0%"),
+  pitch: z.string().default("+0Hz"),
+  file: z.string().optional(),
+  bgm: z
+    .object({
+      src: z.string().min(1),
+      volumeDb: z.number().min(-40).max(0).default(-20),
+    })
+    .optional(),
+});
+
+export const EpisodeSchema = z
+  .object({
+    slug: z
+      .string()
+      .min(1)
+      .regex(/^[a-z0-9-]+$/, "slug must be lowercase alphanumeric with hyphens"),
+    title: z.string().min(1),
+    repBadge: z.string().min(1),
+    audio: AudioConfigSchema.default({ mode: "tts" }),
+    video: z.object({
+      clips: z.array(VideoClipSchema).min(1),
+    }),
+    segments: z.array(SegmentSchema).min(1),
+  })
+  .superRefine((ep, ctx) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < ep.segments.length; i++) {
+      const id = ep.segments[i].id;
+      if (seen.has(id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Duplicate segment id "${id}"`,
+          path: ["segments", i, "id"],
+        });
+      }
+      seen.add(id);
+    }
+  });
+
+export const SubtitleBeatSchema = z.object({
+  text: z.string().min(1),
+  startMs: z.number().int().min(0),
+  endMs: z.number().int().positive(),
+});
+
+export const SegmentTimingSchema = z.object({
+  id: z.string().min(1),
+  startMs: z.number().int().min(0),
+  speechEndMs: z.number().int().positive(),
+  endMs: z.number().int().positive(),
+  beats: z.array(SubtitleBeatSchema).min(1),
+});
+
+export const TimingsSchema = z.object({
+  totalDurationMs: z.number().int().positive(),
+  segments: z.array(SegmentTimingSchema).min(1),
+});
+
+export type EpisodeConfig = z.infer<typeof EpisodeSchema>;
+export type SegmentConfig = z.infer<typeof SegmentSchema>;
+export type VideoClipConfig = z.infer<typeof VideoClipSchema>;
+export type SubtitleBeat = z.infer<typeof SubtitleBeatSchema>;
+export type SegmentTiming = z.infer<typeof SegmentTimingSchema>;
+export type EpisodeTimings = z.infer<typeof TimingsSchema>;
