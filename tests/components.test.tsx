@@ -157,4 +157,69 @@ describe("editorial motion overlay components", () => {
     );
     expect(arrow.getByText("180° 열기")).toBeTruthy();
   });
+
+  it("rejects out-of-range trimStartSec, floors slice frames to never overrun EOF, and respects mixed loop:false", () => {
+    const badClips: VideoClipConfig[] = [
+      { src: "a.mp4", trimStartSec: 5, playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+    ];
+    expect(() => computeClipPlan(badClips, 90, 30, [4])).toThrow(/trimStartSec/i);
+
+    // 10.02s * 30fps = 300.6 -> must floor to 300 (never 301 past EOF)
+    const exactClips: VideoClipConfig[] = [
+      { src: "a.mp4", playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+    ];
+    const floored = computeClipPlan(exactClips, 650, 30, [10.02]);
+    expect(floored[0].durationInFrames).toBe(300);
+
+    // Mixed loop: false (intro clip 0) + loop: true (main clip 1) -> clip 0 must NOT repeat on round 2
+    const mixed: VideoClipConfig[] = [
+      { src: "intro.mp4", playbackRate: 1, loop: false, muted: true, cropPosition: "center center" },
+      { src: "main.mp4", playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+    ];
+    const plan = computeClipPlan(mixed, 300, 30, [2, 3]); // intro 60f, main 90f -> remaining 150f must use clip 1 only
+    expect(plan[0].clipIndex).toBe(0);
+    expect(plan.slice(1).every((s) => s.clipIndex === 1)).toBe(true);
+    expect(plan.reduce((sum, s) => sum + s.durationInFrames, 0)).toBe(300);
+  });
+
+  it("applies segment-level clipIndex and playbackRate overrides when provided", () => {
+    const clips: VideoClipConfig[] = [
+      { src: "clip0.mp4", playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+      { src: "clip1.mp4", playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+    ];
+    const segments: SegmentConfig[] = [
+      { id: "s1", text: "하나", pauseAfterMs: 0, clipIndex: 0 },
+      { id: "s2", text: "둘", pauseAfterMs: 0, clipIndex: 1, playbackRate: 0.5 },
+    ];
+    const timings: EpisodeTimings = {
+      totalDurationMs: 4000,
+      segments: [
+        { id: "s1", startMs: 0, speechEndMs: 2000, endMs: 2000, beats: [{ text: "하나", startMs: 0, endMs: 2000 }] },
+        { id: "s2", startMs: 2000, speechEndMs: 4000, endMs: 4000, beats: [{ text: "둘", startMs: 2000, endMs: 4000 }] },
+      ],
+    };
+    const plan = computeClipPlan(clips, 120, 30, [5, 5], segments, timings);
+    expect(plan.reduce((sum, s) => sum + s.durationInFrames, 0)).toBe(120);
+    expect(plan[0].clipIndex).toBe(0);
+    expect(plan[0].playbackRate).toBe(1);
+    const second = plan.find((s) => s.fromFrame >= 60);
+    expect(second?.clipIndex).toBe(1);
+    expect(second?.playbackRate).toBe(0.5);
+  });
+
+  it("clamps BreathTimer width inside YouTube Shorts safe zone", () => {
+    const { container } = render(
+      <BreathTimer
+        mode="exhale"
+        label="아주 긴 호흡 안내 문구가 들어가도 우측 버튼을 절대 가리지 않습니다"
+        durationMs={2000}
+        elapsedMs={800}
+      />
+    );
+    const root = container.firstElementChild as HTMLElement;
+    const left = parseFloat(root.style.left);
+    const maxWidth = parseFloat(root.style.maxWidth);
+    expect(maxWidth).toBeGreaterThan(0);
+    expect(left + maxWidth).toBeLessThanOrEqual(SAFE_ZONE.right);
+  });
 });

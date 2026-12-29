@@ -8,9 +8,36 @@ import { inspectVideo } from "./inspect-video.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VOICE_SCRIPT = path.join(__dirname, "generate-voice.py");
 
+function resolvePythonCommand() {
+  const candidates = [];
+  if (process.env.PYTHON) {
+    candidates.push({ cmd: process.env.PYTHON, prefixArgs: [] });
+  }
+  if (process.platform === "win32") {
+    candidates.push({ cmd: "py", prefixArgs: ["-3"] });
+    candidates.push({ cmd: "python", prefixArgs: [] });
+    candidates.push({ cmd: "python3", prefixArgs: [] });
+  } else {
+    candidates.push({ cmd: "python3", prefixArgs: [] });
+    candidates.push({ cmd: "python", prefixArgs: [] });
+  }
+
+  for (const cand of candidates) {
+    try {
+      execFileSync(cand.cmd, [...cand.prefixArgs, "--version"], { stdio: "pipe" });
+      return cand;
+    } catch {
+      // try next candidate
+    }
+  }
+  throw new Error(
+    "Python 3 interpreter not found on PATH (tried python3/python/py). Install Python 3 and run `pip install edge-tts` (or pass PYTHON=/path/to/python3)."
+  );
+}
+
 /**
  * Validates episode.json, generates or checks voiceover audio + timings.json,
- * and guarantees monotonic non-overlapping segment coverage.
+ * and guarantees monotonic non-overlapping segment & beat coverage.
  *
  * @param {string} episodeDir
  * @param {{ mockAudio?: boolean; force?: boolean }} [options]
@@ -28,13 +55,20 @@ export function validateAndSyncEpisode(episodeDir, options = {}) {
   const timingsPath = path.join(episodeDir, "timings.json");
   const audioFileName =
     episode.audio.mode === "file" ? episode.audio.file ?? "voice.mp3" : "voice.mp3";
-  const audioPath = path.join(episodeDir, audioFileName);
+  const audioPath = path.resolve(episodeDir, audioFileName);
 
   if (episode.audio.mode === "tts") {
     if (force || !fs.existsSync(audioPath) || !fs.existsSync(timingsPath)) {
-      const pyArgs = [VOICE_SCRIPT, episodeJsonPath];
+      const py = resolvePythonCommand();
+      const pyArgs = [...py.prefixArgs, VOICE_SCRIPT, episodeJsonPath];
       if (mockAudio) pyArgs.push("--mock-audio");
-      execFileSync("python3", pyArgs, { stdio: "inherit" });
+      try {
+        execFileSync(py.cmd, pyArgs, { stdio: "inherit" });
+      } catch (err) {
+        throw new Error(
+          `Voice synthesis failed via ${py.cmd}. Ensure edge-tts & ffmpeg are installed, or retry with --mock-audio. (${err?.message ?? err})`
+        );
+      }
     }
   } else {
     if (!fs.existsSync(audioPath)) {
@@ -52,7 +86,7 @@ export function validateAndSyncEpisode(episodeDir, options = {}) {
   const rawTimings = JSON.parse(fs.readFileSync(timingsPath, "utf8"));
   const timings = TimingsSchema.parse(rawTimings);
 
-  // Enforce 1:1 segment ID match & order
+  // Enforce 1:1 segment ID match & exact order
   const expectedIds = episode.segments.map((s) => s.id);
   const actualIds = timings.segments.map((s) => s.id);
 
@@ -63,11 +97,11 @@ export function validateAndSyncEpisode(episodeDir, options = {}) {
     const missing = expectedIds.filter((id) => !actualIds.includes(id));
     const extra = actualIds.filter((id) => !expectedIds.includes(id));
     throw new Error(
-      `timings.json segment mismatch with episode.json. Missing: [${missing.join(", ")}], Extra/Out-of-order: [${extra.join(", ")}]`
+      `timings.json segment mismatch with episode.json. Expected order: [${expectedIds.join(", ")}] vs Actual: [${actualIds.join(", ")}] (Missing: [${missing.join(", ")}], Extra: [${extra.join(", ")}])`
     );
   }
 
-  // Enforce monotonic non-overlapping intervals
+  // Enforce monotonic non-overlapping intervals & beat parent bounds
   for (let i = 0; i < timings.segments.length; i++) {
     const seg = timings.segments[i];
     if (seg.startMs >= seg.speechEndMs || seg.speechEndMs > seg.endMs) {
@@ -88,15 +122,26 @@ export function validateAndSyncEpisode(episodeDir, options = {}) {
       if (beat.startMs >= beat.endMs) {
         throw new Error(`Invalid beat bounds in segment "${seg.id}" beat ${b}`);
       }
+      if (beat.startMs < seg.startMs || beat.endMs > seg.endMs) {
+        throw new Error(
+          `Beat ${b} in segment "${seg.id}" ([${beat.startMs}, ${beat.endMs}]ms) is outside parent segment bounds ([${seg.startMs}, ${seg.endMs}]ms)`
+        );
+      }
       if (b > 0 && beat.startMs < seg.beats[b - 1].endMs) {
         throw new Error(`Overlapping beats in segment "${seg.id}" at beat ${b}`);
       }
     }
   }
 
-  // Reconcile totalDurationMs against probed audio duration
+  // Verify real audio stream & reconcile totalDurationMs
   const audioMeta = inspectVideo(audioPath);
   const probedMs = Math.round(audioMeta.durationSec * 1000);
+  if (!audioMeta.hasAudio || probedMs <= 0) {
+    throw new Error(
+      `Voiceover file "${audioPath}" has no valid audio stream (hasAudio=${audioMeta.hasAudio}, durationMs=${probedMs}).`
+    );
+  }
+
   const lastEndMs = timings.segments[timings.segments.length - 1].endMs;
   const totalDurationMs = Math.max(timings.totalDurationMs, probedMs, lastEndMs);
 

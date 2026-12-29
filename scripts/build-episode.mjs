@@ -108,11 +108,12 @@ export async function buildEpisode(slug, options = {}) {
       return { ...clip, src: stagedRel };
     });
 
-    // Stage voiceover audio
+    // Stage voiceover audio with sanitized flat filename inside stagingDir
     const audioFileName =
       episode.audio.mode === "file" ? episode.audio.file ?? "voice.mp3" : "voice.mp3";
-    const absVoice = path.join(episodeDir, audioFileName);
-    const voiceRel = stageAsset(absVoice, stagingDir, audioFileName);
+    const absVoice = path.resolve(episodeDir, audioFileName);
+    const voiceExt = path.extname(absVoice) || ".mp3";
+    const voiceRel = stageAsset(absVoice, stagingDir, `voice${voiceExt}`);
 
     // Stage optional BGM
     let bgmRel;

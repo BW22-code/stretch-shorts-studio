@@ -107,4 +107,45 @@ describe("EpisodeSchema", () => {
     expect(timings.totalDurationMs).toBe(4200);
     expect(timings.segments[0].beats).toHaveLength(2);
   });
+
+  it("rejects clips where trimEndSec <= trimStartSec", () => {
+    expect(() =>
+      EpisodeSchema.parse({
+        slug: "bad-trim",
+        title: "bad",
+        repBadge: "10회",
+        audio: { mode: "tts" },
+        video: { clips: [{ src: "a.mp4", trimStartSec: 5, trimEndSec: 5 }] },
+        segments: [{ id: "s1", text: "테스트" }],
+      })
+    ).toThrow(/trimEndSec/i);
+  });
+
+  it("rejects incompatible (view, muscle) combinations such as chest on back view", () => {
+    expect(() =>
+      EpisodeSchema.parse({
+        slug: "bad-view",
+        title: "bad",
+        repBadge: "10회",
+        audio: { mode: "tts" },
+        video: { clips: [{ src: "a.mp4" }] },
+        segments: [
+          {
+            id: "s1",
+            text: "테스트",
+            anatomy: { view: "back", muscles: ["thoracic", "chest"], label: "흉추 · 가슴" },
+          },
+        ],
+      })
+    ).toThrow(/view|chest/i);
+  });
+
+  it("validates the shipped sample-thoracic-open-book episode.json cleanly", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const samplePath = path.resolve("episodes/sample-thoracic-open-book/episode.json");
+    const raw = JSON.parse(fs.readFileSync(samplePath, "utf8"));
+    const parsed = EpisodeSchema.parse(raw);
+    expect(parsed.slug).toBe("sample-thoracic-open-book");
+  });
 });

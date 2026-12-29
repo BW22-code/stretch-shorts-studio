@@ -334,8 +334,11 @@ async def build_voice(episode_path: Path, mock_audio: bool):
             cursor_ms = end_ms
 
         concat_list = tmp_dir / "concat.txt"
+        def escape_concat_path(p: Path) -> str:
+            return p.as_posix().replace("'", "'\\''")
+
         concat_list.write_text(
-            "\n".join(f"file '{p.as_posix()}'" for p in concat_files) + "\n",
+            "\n".join(f"file '{escape_concat_path(p)}'" for p in concat_files) + "\n",
             encoding="utf-8",
         )
 

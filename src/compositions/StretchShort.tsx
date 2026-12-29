@@ -1,5 +1,13 @@
-import React from "react";
-import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import React, { useEffect, useState } from "react";
+import {
+  AbsoluteFill,
+  Audio,
+  continueRender,
+  delayRender,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import type { EpisodeConfig, EpisodeTimings } from "../schema/episode";
 import { findActiveBeat, findActiveSegment } from "../utils/timeline";
 import { VideoLayer } from "../components/VideoLayer";
@@ -60,6 +68,31 @@ export const StretchShort: React.FC<StretchShortProps> = ({
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
+  const [fontHandle] = useState(() => delayRender("Loading bundled Pretendard fonts"));
+
+  useEffect(() => {
+    let settled = false;
+    const done = () => {
+      if (!settled) {
+        settled = true;
+        continueRender(fontHandle);
+      }
+    };
+    if (typeof document !== "undefined" && "fonts" in document) {
+      Promise.all([
+        document.fonts.load("400 32px Pretendard"),
+        document.fonts.load("500 32px Pretendard"),
+        document.fonts.load("600 54px Pretendard"),
+        document.fonts.load("700 70px Pretendard"),
+        document.fonts.ready,
+      ])
+        .then(done)
+        .catch(done);
+    } else {
+      done();
+    }
+  }, [fontHandle]);
+
   const currentMs = (frame / fps) * 1000;
   const overallProgress = frame / Math.max(1, durationInFrames - 1);
 
@@ -90,7 +123,12 @@ export const StretchShort: React.FC<StretchShortProps> = ({
       <style>{FONT_CSS}</style>
 
       {/* 1. Background stretching footage + subtle legibility scrim */}
-      <VideoLayer clips={episode.video.clips} clipDurationsSec={clipDurationsSec} />
+      <VideoLayer
+        clips={episode.video.clips}
+        clipDurationsSec={clipDurationsSec}
+        segments={episode.segments}
+        timings={timings}
+      />
 
       {/* 2. Top progress bar & minimal frosted routine badge */}
       <HeaderBadge

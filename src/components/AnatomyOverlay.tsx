@@ -1,26 +1,15 @@
 import React from "react";
-import type { MuscleId } from "../schema/episode";
+import {
+  MUSCLE_VIEW_COVERAGE,
+  type AnatomyView,
+  type MuscleId,
+} from "../schema/episode";
 import { COLORS, SAFE_ZONE, TYPOGRAPHY } from "../theme/tokens";
 import { FRONT_MUSCLE_ANCHORS, SilhouetteFront } from "./anatomy/SilhouetteFront";
 import { BACK_MUSCLE_ANCHORS, SilhouetteBack } from "./anatomy/SilhouetteBack";
 import { SIDE_MUSCLE_ANCHORS, SilhouetteSide } from "./anatomy/SilhouetteSide";
 
-export type AnatomyView = "front" | "back" | "side";
-
-export const MUSCLE_VIEW_COVERAGE: Record<MuscleId, AnatomyView[]> = {
-  neck: ["front", "back", "side"],
-  trapezius: ["front", "back"],
-  shoulders: ["front", "back", "side"],
-  chest: ["front", "side"],
-  thoracic: ["back", "side"],
-  lumbar: ["back", "side"],
-  glutes: ["back", "side"],
-  hip_flexors: ["front", "side"],
-  quads: ["front", "side"],
-  hamstrings: ["back", "side"],
-  calves: ["front", "back", "side"],
-  ankles_arch: ["front", "back", "side"],
-};
+export { MUSCLE_VIEW_COVERAGE, type AnatomyView };
 
 export interface AnatomyOverlayProps {
   view: AnatomyView;

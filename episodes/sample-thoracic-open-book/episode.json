@@ -58,9 +58,9 @@
       "text": "한쪽 팔을 **180도** 활짝 열며 숨을 깊게 내쉬세요.",
       "pauseAfterMs": 2100,
       "anatomy": {
-        "view": "back",
+        "view": "side",
         "muscles": ["thoracic", "chest"],
-        "label": "흉추 회전 가동",
+        "label": "흉추 · 가슴 열기",
         "position": "top-left",
         "accent": "coral"
       },

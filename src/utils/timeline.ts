@@ -15,61 +15,233 @@ export interface PlannedClipSlice {
   playbackRate: number;
   muted: boolean;
   cropPosition: string;
+  freezeFrame?: number;
+}
+
+function getClipSliceGeometry(
+  clip: VideoClipConfig,
+  clipIndex: number,
+  sourceDurationSec: number,
+  fps: number,
+  rateOverride?: number
+) {
+  if (!Number.isFinite(sourceDurationSec) || sourceDurationSec <= 0) {
+    throw new Error(`Invalid source duration (${sourceDurationSec}s) for clip[${clipIndex}] "${clip.src}"`);
+  }
+  const trimStart = clip.trimStartSec ?? 0;
+  if (trimStart >= sourceDurationSec) {
+    throw new Error(
+      `Invalid trimStartSec (${trimStart}s) for clip[${clipIndex}] "${clip.src}": exceeds clip duration (${sourceDurationSec}s)`
+    );
+  }
+  const trimEnd = Math.min(
+    sourceDurationSec,
+    clip.trimEndSec !== undefined ? clip.trimEndSec : sourceDurationSec
+  );
+  if (trimEnd <= trimStart) {
+    throw new Error(
+      `Invalid trim range [${trimStart}s, ${trimEnd}s] for clip[${clipIndex}] "${clip.src}"`
+    );
+  }
+
+  const rate = rateOverride ?? clip.playbackRate ?? 1;
+  const availableSec = trimEnd - trimStart;
+  const startFromFrame = Math.floor(trimStart * fps);
+  // Always floor output frames so playback never seeks past actual clip EOF
+  const outputSliceFrames = Math.max(1, Math.floor((availableSec / rate) * fps));
+  const lastValidSourceFrame = Math.max(
+    startFromFrame,
+    Math.floor(trimEnd * fps) - 1
+  );
+
+  return { startFromFrame, outputSliceFrames, rate, lastValidSourceFrame };
+}
+
+function fillWindowWithClip(
+  slices: PlannedClipSlice[],
+  clip: VideoClipConfig,
+  clipIndex: number,
+  sourceDurationSec: number,
+  windowStartFrame: number,
+  windowDurationFrames: number,
+  fps: number,
+  rateOverride?: number
+) {
+  const { startFromFrame, outputSliceFrames, rate, lastValidSourceFrame } =
+    getClipSliceGeometry(clip, clipIndex, sourceDurationSec, fps, rateOverride);
+
+  let cursor = windowStartFrame;
+  const windowEnd = windowStartFrame + windowDurationFrames;
+
+  while (cursor < windowEnd) {
+    const remaining = windowEnd - cursor;
+    const takeFrames = Math.min(outputSliceFrames, remaining);
+    slices.push({
+      clipIndex,
+      src: clip.src,
+      fromFrame: cursor,
+      durationInFrames: takeFrames,
+      startFromFrame,
+      playbackRate: rate,
+      muted: clip.muted ?? true,
+      cropPosition: clip.cropPosition ?? "center center",
+    });
+    cursor += takeFrames;
+
+    if (clip.loop === false && cursor < windowEnd) {
+      slices.push({
+        clipIndex,
+        src: clip.src,
+        fromFrame: cursor,
+        durationInFrames: windowEnd - cursor,
+        startFromFrame,
+        playbackRate: rate,
+        muted: clip.muted ?? true,
+        cropPosition: clip.cropPosition ?? "center center",
+        freezeFrame: lastValidSourceFrame,
+      });
+      break;
+    }
+  }
 }
 
 /**
  * Computes a gapless frame-exact playback plan covering `totalDurationFrames`,
- * honoring trimStartSec, trimEndSec, playbackRate, and looping when footage is
- * shorter than the narration audio.
+ * honoring trimStartSec, trimEndSec, playbackRate, per-clip `loop: false`,
+ * and optional segment-level `clipIndex` / `playbackRate` overrides without
+ * ever seeking past a clip's actual EOF.
  */
 export function computeClipPlan(
   clips: VideoClipConfig[],
   totalDurationFrames: number,
   fps: number,
-  clipDurationsSec: number[]
+  clipDurationsSec: number[],
+  segments?: SegmentConfig[],
+  timings?: EpisodeTimings
 ): PlannedClipSlice[] {
   if (clips.length === 0 || totalDurationFrames <= 0) return [];
 
+  // Validate all referenced clips upfront so invalid trims fail fast
+  for (let i = 0; i < clips.length; i++) {
+    getClipSliceGeometry(clips[i], i, clipDurationsSec[i] ?? 10, fps);
+  }
+
+  // Segment-directed mode when any segment specifies clipIndex or playbackRate
+  const hasSegmentOverrides =
+    Boolean(segments && timings) &&
+    segments!.some((s) => s.clipIndex !== undefined || s.playbackRate !== undefined);
+
+  if (hasSegmentOverrides && segments && timings) {
+    const slices: PlannedClipSlice[] = [];
+    for (let i = 0; i < timings.segments.length; i++) {
+      const t = timings.segments[i];
+      const seg = segments.find((s) => s.id === t.id);
+      const startFrame = Math.min(totalDurationFrames, Math.round((t.startMs / 1000) * fps));
+      const nextFrame =
+        i === timings.segments.length - 1
+          ? totalDurationFrames
+          : Math.min(totalDurationFrames, Math.round((t.endMs / 1000) * fps));
+      const durFrames = nextFrame - startFrame;
+      if (durFrames <= 0) continue;
+
+      const clipIndex = Math.min(clips.length - 1, seg?.clipIndex ?? 0);
+      fillWindowWithClip(
+        slices,
+        clips[clipIndex],
+        clipIndex,
+        clipDurationsSec[clipIndex] ?? 10,
+        startFrame,
+        durFrames,
+        fps,
+        seg?.playbackRate
+      );
+    }
+    return slices;
+  }
+
+  // Default sequential + loopable pool mode
   const slices: PlannedClipSlice[] = [];
   let cursor = 0;
-  let roundIndex = 0;
 
-  while (cursor < totalDurationFrames) {
-    const clipIdx = roundIndex % clips.length;
-    const clip = clips[clipIdx];
-    const sourceDurationSec = Math.max(0.5, clipDurationsSec[clipIdx] ?? 10);
-    const trimStart = Math.max(0, clip.trimStartSec ?? 0);
-    const trimEnd = Math.min(
-      sourceDurationSec,
-      clip.trimEndSec !== undefined ? clip.trimEndSec : sourceDurationSec
+  // Pass 1: play every clip once in order
+  for (let idx = 0; idx < clips.length && cursor < totalDurationFrames; idx++) {
+    const clip = clips[idx];
+    const { startFromFrame, outputSliceFrames, rate } = getClipSliceGeometry(
+      clip,
+      idx,
+      clipDurationsSec[idx] ?? 10,
+      fps
     );
-    const sourceSliceSec = Math.max(0.5, trimEnd - trimStart);
-    const rate = clip.playbackRate ?? 1;
-    const outputSliceFrames = Math.max(1, Math.round((sourceSliceSec / rate) * fps));
-    const remaining = totalDurationFrames - cursor;
-    const takeFrames = Math.min(outputSliceFrames, remaining);
-
+    const takeFrames = Math.min(outputSliceFrames, totalDurationFrames - cursor);
     slices.push({
-      clipIndex: clipIdx,
+      clipIndex: idx,
       src: clip.src,
       fromFrame: cursor,
       durationInFrames: takeFrames,
-      startFromFrame: Math.round(trimStart * fps),
+      startFromFrame,
       playbackRate: rate,
       muted: clip.muted ?? true,
       cropPosition: clip.cropPosition ?? "center center",
     });
-
     cursor += takeFrames;
-    roundIndex++;
+  }
 
-    // If all clips have been played once and the last clip has loop=false, extend last slice cleanly
-    if (roundIndex >= clips.length && clips.every((c) => c.loop === false)) {
-      if (cursor < totalDurationFrames && slices.length > 0) {
-        slices[slices.length - 1].durationInFrames += totalDurationFrames - cursor;
-      }
-      break;
-    }
+  if (cursor >= totalDurationFrames) {
+    return slices;
+  }
+
+  // Subsequent passes: cycle ONLY clips with loop !== false
+  const loopableIndices = clips
+    .map((c, idx) => (c.loop !== false ? idx : -1))
+    .filter((idx) => idx >= 0);
+
+  if (loopableIndices.length === 0) {
+    // All clips are loop: false -> hold cleanly on the last valid frame of the final clip
+    const lastIdx = clips.length - 1;
+    const lastClip = clips[lastIdx];
+    const { startFromFrame, rate, lastValidSourceFrame } = getClipSliceGeometry(
+      lastClip,
+      lastIdx,
+      clipDurationsSec[lastIdx] ?? 10,
+      fps
+    );
+    slices.push({
+      clipIndex: lastIdx,
+      src: lastClip.src,
+      fromFrame: cursor,
+      durationInFrames: totalDurationFrames - cursor,
+      startFromFrame,
+      playbackRate: rate,
+      muted: lastClip.muted ?? true,
+      cropPosition: lastClip.cropPosition ?? "center center",
+      freezeFrame: lastValidSourceFrame,
+    });
+    return slices;
+  }
+
+  let loopCursor = 0;
+  while (cursor < totalDurationFrames) {
+    const idx = loopableIndices[loopCursor % loopableIndices.length];
+    const clip = clips[idx];
+    const { startFromFrame, outputSliceFrames, rate } = getClipSliceGeometry(
+      clip,
+      idx,
+      clipDurationsSec[idx] ?? 10,
+      fps
+    );
+    const takeFrames = Math.min(outputSliceFrames, totalDurationFrames - cursor);
+    slices.push({
+      clipIndex: idx,
+      src: clip.src,
+      fromFrame: cursor,
+      durationInFrames: takeFrames,
+      startFromFrame,
+      playbackRate: rate,
+      muted: clip.muted ?? true,
+      cropPosition: clip.cropPosition ?? "center center",
+    });
+    cursor += takeFrames;
+    loopCursor++;
   }
 
   return slices;

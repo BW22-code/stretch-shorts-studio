@@ -40,6 +40,7 @@ export const BreathTimer: React.FC<BreathTimerProps> = ({
         position: "absolute",
         left: SAFE_ZONE.left,
         top: 960,
+        maxWidth: SAFE_ZONE.subtitleMaxWidth,
         display: "inline-flex",
         alignItems: "center",
         gap: 20,
@@ -50,6 +51,7 @@ export const BreathTimer: React.FC<BreathTimerProps> = ({
         border: `1px solid ${COLORS.glassBorder}`,
         opacity: enterOpacity,
         fontFamily: TYPOGRAPHY.fontFamily,
+        wordBreak: "keep-all",
         boxShadow: "0 12px 32px rgba(0, 0, 0, 0.28)",
         pointerEvents: "none",
       }}

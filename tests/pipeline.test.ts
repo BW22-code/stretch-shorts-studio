@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { inspectVideo } from "../scripts/inspect-video.mjs";
+import { inspectVideo, parseProbeMetadata } from "../scripts/inspect-video.mjs";
 import { createDemoFootage } from "../scripts/create-demo-footage.mjs";
 import { validateAndSyncEpisode } from "../scripts/sync-episode.mjs";
 import { TimingsSchema } from "../src/schema/episode";
@@ -226,5 +226,134 @@ describe("media & voice timing pipeline", () => {
       errOutput = e.stderr ?? "";
     }
     expect(errOutput.toLowerCase()).toContain("not found");
+  });
+
+  it("reports expected vs actual IDs on out-of-order timings and rejects out-of-bounds beats or audio-less files", () => {
+    const epDir = path.join(tmpRoot, "ep-file-edge");
+    fs.mkdirSync(epDir, { recursive: true });
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=44100:cl=stereo",
+        "-t",
+        "4",
+        "-c:a",
+        "libmp3lame",
+        path.join(epDir, "voice.mp3"),
+      ],
+      { stdio: "pipe" }
+    );
+
+    fs.writeFileSync(
+      path.join(epDir, "episode.json"),
+      JSON.stringify({
+        slug: "ep-file-edge",
+        title: "테스트",
+        repBadge: "10회",
+        audio: { mode: "file", file: "voice.mp3" },
+        video: { clips: [{ src: "input/a.mp4" }] },
+        segments: [
+          { id: "s1", text: "하나" },
+          { id: "s2", text: "둘" },
+        ],
+      })
+    );
+
+    // Out-of-order IDs must name expected vs actual
+    fs.writeFileSync(
+      path.join(epDir, "timings.json"),
+      JSON.stringify({
+        totalDurationMs: 4000,
+        segments: [
+          { id: "s2", startMs: 0, speechEndMs: 1800, endMs: 2000, beats: [{ text: "둘", startMs: 0, endMs: 1800 }] },
+          { id: "s1", startMs: 2000, speechEndMs: 3800, endMs: 4000, beats: [{ text: "하나", startMs: 2000, endMs: 3800 }] },
+        ],
+      })
+    );
+    expect(() => validateAndSyncEpisode(epDir)).toThrow(/expected.*s1, s2.*actual.*s2, s1/i);
+
+    // Out-of-bounds beat (exceeds parent segment endMs)
+    fs.writeFileSync(
+      path.join(epDir, "timings.json"),
+      JSON.stringify({
+        totalDurationMs: 4000,
+        segments: [
+          { id: "s1", startMs: 0, speechEndMs: 1800, endMs: 2000, beats: [{ text: "하나", startMs: 0, endMs: 2600 }] },
+          { id: "s2", startMs: 2000, speechEndMs: 3800, endMs: 4000, beats: [{ text: "둘", startMs: 2000, endMs: 3800 }] },
+        ],
+      })
+    );
+    expect(() => validateAndSyncEpisode(epDir)).toThrow(/beat.*bounds|outside/i);
+
+    // Video-only (no audio stream) file must be rejected
+    const silentVid = path.join(epDir, "noaudio.mp4");
+    createDemoFootage(silentVid, 2);
+    fs.writeFileSync(
+      path.join(epDir, "episode.json"),
+      JSON.stringify({
+        slug: "ep-file-edge",
+        title: "테스트",
+        repBadge: "10회",
+        audio: { mode: "file", file: "noaudio.mp4" },
+        video: { clips: [{ src: "input/a.mp4" }] },
+        segments: [{ id: "s1", text: "하나" }],
+      })
+    );
+    fs.writeFileSync(
+      path.join(epDir, "timings.json"),
+      JSON.stringify({
+        totalDurationMs: 2000,
+        segments: [
+          { id: "s1", startMs: 0, speechEndMs: 1500, endMs: 2000, beats: [{ text: "하나", startMs: 0, endMs: 1500 }] },
+        ],
+      })
+    );
+    expect(() => validateAndSyncEpisode(epDir)).toThrow(/audio stream/i);
+  });
+
+  it("normalizes negative tags.rotate (-90) and side_data_list (-270) for vertical phone videos", () => {
+    const metaFromTag = parseProbeMetadata(
+      {
+        format: { duration: "5.0" },
+        streams: [
+          {
+            codec_type: "video",
+            codec_name: "h264",
+            width: 1920,
+            height: 1080,
+            r_frame_rate: "30/1",
+            tags: { rotate: "-90" },
+          },
+        ],
+      },
+      "phone-tag.mp4"
+    );
+    expect(metaFromTag.rotation).toBe(90);
+    expect(metaFromTag.width).toBe(1080);
+    expect(metaFromTag.height).toBe(1920);
+
+    const metaFromMatrix = parseProbeMetadata(
+      {
+        format: { duration: "5.0" },
+        streams: [
+          {
+            codec_type: "video",
+            codec_name: "h264",
+            width: 1920,
+            height: 1080,
+            r_frame_rate: "30/1",
+            side_data_list: [{ rotation: -270 }],
+          },
+        ],
+      },
+      "phone-matrix.mp4"
+    );
+    expect(metaFromMatrix.rotation).toBe(270);
+    expect(metaFromMatrix.width).toBe(1080);
+    expect(metaFromMatrix.height).toBe(1920);
   });
 });

@@ -1,17 +1,31 @@
 import React from "react";
-import { AbsoluteFill, OffthreadVideo, Sequence, staticFile, useVideoConfig } from "remotion";
-import type { VideoClipConfig } from "../schema/episode";
+import {
+  AbsoluteFill,
+  Freeze,
+  OffthreadVideo,
+  Sequence,
+  staticFile,
+  useVideoConfig,
+} from "remotion";
+import type { EpisodeTimings, SegmentConfig, VideoClipConfig } from "../schema/episode";
 import { COLORS } from "../theme/tokens";
 import { computeClipPlan } from "../utils/timeline";
 
 export interface VideoLayerProps {
   clips: VideoClipConfig[];
   clipDurationsSec: number[];
+  segments?: SegmentConfig[];
+  timings?: EpisodeTimings;
 }
 
-export const VideoLayer: React.FC<VideoLayerProps> = ({ clips, clipDurationsSec }) => {
+export const VideoLayer: React.FC<VideoLayerProps> = ({
+  clips,
+  clipDurationsSec,
+  segments,
+  timings,
+}) => {
   const { fps, durationInFrames } = useVideoConfig();
-  const plan = computeClipPlan(clips, durationInFrames, fps, clipDurationsSec);
+  const plan = computeClipPlan(clips, durationInFrames, fps, clipDurationsSec, segments, timings);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#0F172A" }}>
@@ -21,6 +35,21 @@ export const VideoLayer: React.FC<VideoLayerProps> = ({ clips, clipDurationsSec 
             ? slice.src
             : staticFile(slice.src);
 
+        const videoEl = (
+          <OffthreadVideo
+            src={videoSrc}
+            startFrom={slice.freezeFrame !== undefined ? 0 : slice.startFromFrame}
+            playbackRate={slice.freezeFrame !== undefined ? 1 : slice.playbackRate}
+            muted={slice.muted}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: slice.cropPosition,
+            }}
+          />
+        );
+
         return (
           <Sequence
             key={`${slice.clipIndex}-${slice.fromFrame}-${index}`}
@@ -28,18 +57,11 @@ export const VideoLayer: React.FC<VideoLayerProps> = ({ clips, clipDurationsSec 
             durationInFrames={slice.durationInFrames}
           >
             <AbsoluteFill>
-              <OffthreadVideo
-                src={videoSrc}
-                startFrom={slice.startFromFrame}
-                playbackRate={slice.playbackRate}
-                muted={slice.muted}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: slice.cropPosition,
-                }}
-              />
+              {slice.freezeFrame !== undefined ? (
+                <Freeze frame={slice.freezeFrame}>{videoEl}</Freeze>
+              ) : (
+                videoEl
+              )}
             </AbsoluteFill>
           </Sequence>
         );

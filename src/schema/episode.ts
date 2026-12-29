@@ -17,14 +17,44 @@ export const MUSCLE_IDS = [
 
 export const MuscleIdSchema = z.enum(MUSCLE_IDS);
 export type MuscleId = z.infer<typeof MuscleIdSchema>;
+export type AnatomyView = "front" | "back" | "side";
 
-export const AnatomyDirectiveSchema = z.object({
-  view: z.enum(["front", "back", "side"]),
-  muscles: z.array(MuscleIdSchema).min(1),
-  label: z.string().min(1),
-  position: z.enum(["top-left", "mid-left"]).default("top-left"),
-  accent: z.enum(["coral", "mint"]).default("coral"),
-});
+export const MUSCLE_VIEW_COVERAGE: Record<MuscleId, AnatomyView[]> = {
+  neck: ["front", "back", "side"],
+  trapezius: ["front", "back"],
+  shoulders: ["front", "back", "side"],
+  chest: ["front", "side"],
+  thoracic: ["back", "side"],
+  lumbar: ["back", "side"],
+  glutes: ["back", "side"],
+  hip_flexors: ["front", "side"],
+  quads: ["front", "side"],
+  hamstrings: ["back", "side"],
+  calves: ["front", "back", "side"],
+  ankles_arch: ["front", "back", "side"],
+};
+
+export const AnatomyDirectiveSchema = z
+  .object({
+    view: z.enum(["front", "back", "side"]),
+    muscles: z.array(MuscleIdSchema).min(1),
+    label: z.string().min(1),
+    position: z.enum(["top-left", "mid-left"]).default("top-left"),
+    accent: z.enum(["coral", "mint"]).default("coral"),
+  })
+  .superRefine((anatomy, ctx) => {
+    for (let i = 0; i < anatomy.muscles.length; i++) {
+      const m = anatomy.muscles[i];
+      const allowedViews = MUSCLE_VIEW_COVERAGE[m];
+      if (!allowedViews.includes(anatomy.view)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Muscle "${m}" is not visible on view "${anatomy.view}". Supported views: ${allowedViews.join(", ")}`,
+          path: ["muscles", i],
+        });
+      }
+    }
+  });
 
 export const BreathTimerDirectiveSchema = z.object({
   mode: z.enum(["inhale", "exhale", "hold"]),
@@ -63,15 +93,29 @@ export const SegmentSchema = z.object({
   playbackRate: z.number().positive().optional(),
 });
 
-export const VideoClipSchema = z.object({
-  src: z.string().min(1),
-  trimStartSec: z.number().min(0).optional(),
-  trimEndSec: z.number().positive().optional(),
-  playbackRate: z.number().positive().default(1),
-  loop: z.boolean().default(true),
-  muted: z.boolean().default(true),
-  cropPosition: z.string().default("center center"),
-});
+export const VideoClipSchema = z
+  .object({
+    src: z.string().min(1),
+    trimStartSec: z.number().min(0).optional(),
+    trimEndSec: z.number().positive().optional(),
+    playbackRate: z.number().positive().default(1),
+    loop: z.boolean().default(true),
+    muted: z.boolean().default(true),
+    cropPosition: z.string().default("center center"),
+  })
+  .superRefine((clip, ctx) => {
+    if (
+      clip.trimStartSec !== undefined &&
+      clip.trimEndSec !== undefined &&
+      clip.trimEndSec <= clip.trimStartSec
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `trimEndSec (${clip.trimEndSec}) must be greater than trimStartSec (${clip.trimStartSec})`,
+        path: ["trimEndSec"],
+      });
+    }
+  });
 
 export const AudioConfigSchema = z.object({
   mode: z.enum(["tts", "file"]).default("tts"),
