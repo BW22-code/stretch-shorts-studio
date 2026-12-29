@@ -42,6 +42,10 @@ Based on top Korean stretching Shorts analysis, favor **one signature dynamic mo
 - Interactive Remotion Studio preview: `npm run studio`
 - Run test suite & typecheck: `npm test && npm run typecheck`
 
+## Scene Transitions (Automatic by Default)
+- `video.transition` defaults to `{ type: "crossfade", durationFrames: 12, kenBurns: true }`, giving every clip switch and loop a smooth 0.4s dissolve + subtle Ken Burns micro-zoom.
+- Supported `type` values: `"crossfade"` (default), `"blur-dissolve"` (soft focus dip + fade), `"zoom-fade"` (gentle push-in + fade), or `"none"` (hard cut).
+
 ## Voice Modes
 - **Default (`audio.mode: "tts"`):** Free Microsoft Neural Korean voices via `edge-tts` (e.g. `ko-KR-SunHiNeural` female warm, `ko-KR-InJoonNeural` male calm, `ko-KR-HyunsuMultilingualNeural`). Adjust pacing via `rate` (e.g. `"+4%"`).
 - **Custom voiceover (`audio.mode: "file"`):** Place recorded audio at `episodes/<slug>/voice.mp3` (set `audio.file`), provide monotonic non-overlapping segment timings in `episodes/<slug>/timings.json`, and run `npm run build-episode -- <slug>`.

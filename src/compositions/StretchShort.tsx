@@ -122,12 +122,13 @@ export const StretchShort: React.FC<StretchShortProps> = ({
     <AbsoluteFill style={{ backgroundColor: "#0F172A", overflow: "hidden" }}>
       <style>{FONT_CSS}</style>
 
-      {/* 1. Background stretching footage + subtle legibility scrim */}
+      {/* 1. Background stretching footage + automatic scene transitions & scrim */}
       <VideoLayer
         clips={episode.video.clips}
         clipDurationsSec={clipDurationsSec}
         segments={episode.segments}
         timings={timings}
+        transition={episode.video.transition}
       />
 
       {/* 2. Top progress bar & minimal frosted routine badge */}

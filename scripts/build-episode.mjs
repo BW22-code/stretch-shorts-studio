@@ -125,7 +125,7 @@ export async function buildEpisode(slug, options = {}) {
     const inputProps = {
       episode: {
         ...episode,
-        video: { clips: stagedClips },
+        video: { ...episode.video, clips: stagedClips },
       },
       timings,
       clipDurationsSec,

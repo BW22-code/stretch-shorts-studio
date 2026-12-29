@@ -117,6 +117,12 @@ export const VideoClipSchema = z
     }
   });
 
+export const VideoTransitionSchema = z.object({
+  type: z.enum(["crossfade", "blur-dissolve", "zoom-fade", "none"]).default("crossfade"),
+  durationFrames: z.number().int().min(0).max(30).default(12),
+  kenBurns: z.boolean().default(true),
+});
+
 export const AudioConfigSchema = z.object({
   mode: z.enum(["tts", "file"]).default("tts"),
   voice: z.string().default("ko-KR-SunHiNeural"),
@@ -142,6 +148,7 @@ export const EpisodeSchema = z
     audio: AudioConfigSchema.default({ mode: "tts" }),
     video: z.object({
       clips: z.array(VideoClipSchema).min(1),
+      transition: VideoTransitionSchema.default({}),
     }),
     segments: z.array(SegmentSchema).min(1),
   })
@@ -182,6 +189,7 @@ export const TimingsSchema = z.object({
 export type EpisodeConfig = z.infer<typeof EpisodeSchema>;
 export type SegmentConfig = z.infer<typeof SegmentSchema>;
 export type VideoClipConfig = z.infer<typeof VideoClipSchema>;
+export type VideoTransitionConfig = z.infer<typeof VideoTransitionSchema>;
 export type SubtitleBeat = z.infer<typeof SubtitleBeatSchema>;
 export type SegmentTiming = z.infer<typeof SegmentTimingSchema>;
 export type EpisodeTimings = z.infer<typeof TimingsSchema>;

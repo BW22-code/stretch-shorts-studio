@@ -19,6 +19,11 @@ const DEFAULT_PROPS: StretchShortProps = {
           cropPosition: "center center",
         },
       ],
+      transition: {
+        type: "crossfade",
+        durationFrames: 12,
+        kenBurns: true,
+      },
     },
     segments: [
       {

@@ -148,4 +148,35 @@ describe("EpisodeSchema", () => {
     const parsed = EpisodeSchema.parse(raw);
     expect(parsed.slug).toBe("sample-thoracic-open-book");
   });
+
+  it("defaults video.transition to smooth crossfade (12 frames) with subtle kenBurns motion", () => {
+    const parsed = EpisodeSchema.parse({
+      slug: "trans-default",
+      title: "테스트",
+      repBadge: "10회",
+      audio: { mode: "tts" },
+      video: { clips: [{ src: "a.mp4" }] },
+      segments: [{ id: "s1", text: "테스트" }],
+    });
+    expect(parsed.video.transition).toEqual({
+      type: "crossfade",
+      durationFrames: 12,
+      kenBurns: true,
+    });
+
+    const custom = EpisodeSchema.parse({
+      slug: "trans-blur",
+      title: "테스트",
+      repBadge: "10회",
+      audio: { mode: "tts" },
+      video: {
+        clips: [{ src: "a.mp4" }],
+        transition: { type: "blur-dissolve", durationFrames: 15, kenBurns: false },
+      },
+      segments: [{ id: "s1", text: "테스트" }],
+    });
+    expect(custom.video.transition.type).toBe("blur-dissolve");
+    expect(custom.video.transition.durationFrames).toBe(15);
+    expect(custom.video.transition.kenBurns).toBe(false);
+  });
 });

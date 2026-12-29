@@ -4,6 +4,7 @@ import type {
   SegmentTiming,
   SubtitleBeat,
   VideoClipConfig,
+  VideoTransitionConfig,
 } from "../schema/episode";
 
 export interface PlannedClipSlice {
@@ -16,6 +17,7 @@ export interface PlannedClipSlice {
   muted: boolean;
   cropPosition: string;
   freezeFrame?: number;
+  transitionInFrames: number;
 }
 
 function getClipSliceGeometry(
@@ -57,6 +59,22 @@ function getClipSliceGeometry(
   return { startFromFrame, outputSliceFrames, rate, lastValidSourceFrame };
 }
 
+function safeOverlap(
+  requestedOverlap: number,
+  prevDurationFrames: number,
+  nextMaxFrames: number
+): number {
+  if (requestedOverlap <= 0) return 0;
+  return Math.max(
+    0,
+    Math.min(
+      requestedOverlap,
+      Math.floor(prevDurationFrames / 3),
+      Math.floor(nextMaxFrames / 3)
+    )
+  );
+}
+
 function fillWindowWithClip(
   slices: PlannedClipSlice[],
   clip: VideoClipConfig,
@@ -65,6 +83,7 @@ function fillWindowWithClip(
   windowStartFrame: number,
   windowDurationFrames: number,
   fps: number,
+  requestedOverlap: number,
   rateOverride?: number
 ) {
   const { startFromFrame, outputSliceFrames, rate, lastValidSourceFrame } =
@@ -74,19 +93,27 @@ function fillWindowWithClip(
   const windowEnd = windowStartFrame + windowDurationFrames;
 
   while (cursor < windowEnd) {
-    const remaining = windowEnd - cursor;
+    const prev = slices[slices.length - 1];
+    const overlap = prev
+      ? safeOverlap(requestedOverlap, prev.durationInFrames, Math.min(outputSliceFrames, windowEnd - cursor + requestedOverlap))
+      : 0;
+    const fromFrame = Math.max(0, cursor - overlap);
+    const remaining = windowEnd - fromFrame;
     const takeFrames = Math.min(outputSliceFrames, remaining);
+    const actualOverlap = Math.max(0, cursor - fromFrame);
+
     slices.push({
       clipIndex,
       src: clip.src,
-      fromFrame: cursor,
+      fromFrame,
       durationInFrames: takeFrames,
       startFromFrame,
       playbackRate: rate,
       muted: clip.muted ?? true,
       cropPosition: clip.cropPosition ?? "center center",
+      transitionInFrames: actualOverlap,
     });
-    cursor += takeFrames;
+    cursor = fromFrame + takeFrames;
 
     if (clip.loop === false && cursor < windowEnd) {
       slices.push({
@@ -99,6 +126,7 @@ function fillWindowWithClip(
         muted: clip.muted ?? true,
         cropPosition: clip.cropPosition ?? "center center",
         freezeFrame: lastValidSourceFrame,
+        transitionInFrames: 0,
       });
       break;
     }
@@ -108,8 +136,8 @@ function fillWindowWithClip(
 /**
  * Computes a gapless frame-exact playback plan covering `totalDurationFrames`,
  * honoring trimStartSec, trimEndSec, playbackRate, per-clip `loop: false`,
- * and optional segment-level `clipIndex` / `playbackRate` overrides without
- * ever seeking past a clip's actual EOF.
+ * optional segment-level `clipIndex` / `playbackRate` overrides, and smooth
+ * overlapping scene transitions without ever seeking past a clip's actual EOF.
  */
 export function computeClipPlan(
   clips: VideoClipConfig[],
@@ -117,7 +145,8 @@ export function computeClipPlan(
   fps: number,
   clipDurationsSec: number[],
   segments?: SegmentConfig[],
-  timings?: EpisodeTimings
+  timings?: EpisodeTimings,
+  transition?: VideoTransitionConfig
 ): PlannedClipSlice[] {
   if (clips.length === 0 || totalDurationFrames <= 0) return [];
 
@@ -125,6 +154,9 @@ export function computeClipPlan(
   for (let i = 0; i < clips.length; i++) {
     getClipSliceGeometry(clips[i], i, clipDurationsSec[i] ?? 10, fps);
   }
+
+  const requestedOverlap =
+    transition && transition.type !== "none" ? Math.max(0, transition.durationFrames) : 0;
 
   // Segment-directed mode when any segment specifies clipIndex or playbackRate
   const hasSegmentOverrides =
@@ -153,6 +185,7 @@ export function computeClipPlan(
         startFrame,
         durFrames,
         fps,
+        requestedOverlap,
         seg?.playbackRate
       );
     }
@@ -163,8 +196,7 @@ export function computeClipPlan(
   const slices: PlannedClipSlice[] = [];
   let cursor = 0;
 
-  // Pass 1: play every clip once in order
-  for (let idx = 0; idx < clips.length && cursor < totalDurationFrames; idx++) {
+  const pushNextClip = (idx: number) => {
     const clip = clips[idx];
     const { startFromFrame, outputSliceFrames, rate } = getClipSliceGeometry(
       clip,
@@ -172,18 +204,31 @@ export function computeClipPlan(
       clipDurationsSec[idx] ?? 10,
       fps
     );
-    const takeFrames = Math.min(outputSliceFrames, totalDurationFrames - cursor);
+    const prev = slices[slices.length - 1];
+    const overlap = prev
+      ? safeOverlap(requestedOverlap, prev.durationInFrames, outputSliceFrames)
+      : 0;
+    const fromFrame = Math.max(0, cursor - overlap);
+    const takeFrames = Math.min(outputSliceFrames, totalDurationFrames - fromFrame);
+    const actualOverlap = Math.max(0, cursor - fromFrame);
+
     slices.push({
       clipIndex: idx,
       src: clip.src,
-      fromFrame: cursor,
+      fromFrame,
       durationInFrames: takeFrames,
       startFromFrame,
       playbackRate: rate,
       muted: clip.muted ?? true,
       cropPosition: clip.cropPosition ?? "center center",
+      transitionInFrames: actualOverlap,
     });
-    cursor += takeFrames;
+    cursor = fromFrame + takeFrames;
+  };
+
+  // Pass 1: play every clip once in order
+  for (let idx = 0; idx < clips.length && cursor < totalDurationFrames; idx++) {
+    pushNextClip(idx);
   }
 
   if (cursor >= totalDurationFrames) {
@@ -215,6 +260,7 @@ export function computeClipPlan(
       muted: lastClip.muted ?? true,
       cropPosition: lastClip.cropPosition ?? "center center",
       freezeFrame: lastValidSourceFrame,
+      transitionInFrames: 0,
     });
     return slices;
   }
@@ -222,25 +268,7 @@ export function computeClipPlan(
   let loopCursor = 0;
   while (cursor < totalDurationFrames) {
     const idx = loopableIndices[loopCursor % loopableIndices.length];
-    const clip = clips[idx];
-    const { startFromFrame, outputSliceFrames, rate } = getClipSliceGeometry(
-      clip,
-      idx,
-      clipDurationsSec[idx] ?? 10,
-      fps
-    );
-    const takeFrames = Math.min(outputSliceFrames, totalDurationFrames - cursor);
-    slices.push({
-      clipIndex: idx,
-      src: clip.src,
-      fromFrame: cursor,
-      durationInFrames: takeFrames,
-      startFromFrame,
-      playbackRate: rate,
-      muted: clip.muted ?? true,
-      cropPosition: clip.cropPosition ?? "center center",
-    });
-    cursor += takeFrames;
+    pushNextClip(idx);
     loopCursor++;
   }
 

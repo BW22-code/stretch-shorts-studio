@@ -222,4 +222,29 @@ describe("editorial motion overlay components", () => {
     expect(maxWidth).toBeGreaterThan(0);
     expect(left + maxWidth).toBeLessThanOrEqual(SAFE_ZONE.right);
   });
+
+  it("plans overlapping crossfade slices without ever exceeding source clip EOF", () => {
+    const clips: VideoClipConfig[] = [
+      { src: "clip0.mp4", playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+      { src: "clip1.mp4", playbackRate: 1, loop: true, muted: true, cropPosition: "center center" },
+    ];
+    // Each clip is 3s (90 frames). With 12-frame overlap, slice 1 starts at 78, never exceeds 90f duration.
+    const plan = computeClipPlan(clips, 200, 30, [3, 3], undefined, undefined, {
+      type: "crossfade",
+      durationFrames: 12,
+      kenBurns: true,
+    });
+
+    expect(plan.length).toBeGreaterThanOrEqual(3);
+    expect(plan[0].fromFrame).toBe(0);
+    expect(plan[0].transitionInFrames).toBe(0);
+    expect(plan[1].fromFrame).toBe(78); // 90 - 12 overlap
+    expect(plan[1].transitionInFrames).toBe(12);
+    // Every slice strictly respects its 90-frame source length (zero EOF overrun)
+    for (const slice of plan) {
+      expect(slice.durationInFrames).toBeLessThanOrEqual(90);
+    }
+    const last = plan[plan.length - 1];
+    expect(last.fromFrame + last.durationInFrames).toBe(200);
+  });
 });
