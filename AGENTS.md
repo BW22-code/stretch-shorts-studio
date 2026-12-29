@@ -52,3 +52,9 @@ After running `npm run build-episode -- <slug>`:
 2. Check Korean line wrapping (no awkward 1–2 char orphan lines), safe-zone clearance, anatomy label legibility, and `**highlight**` emphasis.
 3. If anything looks cramped or off, refine `episodes/<slug>/episode.json` and re-run with `--force-tts`.
 4. Verify final MP4 specs with `npm run inspect -- output/<slug>.mp4` (`1080×1920`, `30fps`, `hasAudio: true`).
+
+## Restyling from a User Reference Image
+When the user shares a visual reference image to customize the look:
+1. Extract the mood, palette, typography alignment/size, highlight treatment, and overlay placement from the image while preserving YouTube Shorts safe-zone boundaries and the zero-clunky-box rule.
+2. Update `src/theme/tokens.ts` and the relevant components under `src/components/` (and add any custom `.woff2` fonts to `public/fonts/` if requested).
+3. Run `npm run build-episode -- <slug> -- --qa-only` and inspect `output/<slug>-qa/*.png` with the user before running the full MP4 encode.
