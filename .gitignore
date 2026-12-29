@@ -15,6 +15,10 @@ episodes/*/voice.mp3
 episodes/*/voice.wav
 episodes/*/timings.json
 
+# Python
+__pycache__/
+*.pyc
+
 # OS & editor
 .DS_Store
 *.log
