@@ -43,6 +43,19 @@ npm run demo
 
 ---
 
+## Antigravity에서 바로 사용하기 (Remote / 로컬)
+
+1. Antigravity 프로젝트에 이 GitHub 저장소(`BW22-code/stretch-shorts-studio`)를 연결합니다.
+   * **Remote 환경**에서는 `.agents/environment.json` 덕분에 `npm install`, `ffmpeg`, `edge-tts`가 자동으로 설치됩니다.
+   * `AGENTS.md` 규칙과 `.agents/skills/make-short/SKILL.md` 스킬이 자동으로 로드됩니다.
+2. 직접 촬영한 스트레칭 영상을 업로드(또는 `input/`에 추가)한 뒤, 아래처럼 요청하면 됩니다:
+
+```text
+input/my-stretch.mp4 영상으로 누워서 하는 발목 펌핑 스트레칭 쇼츠 만들어줘
+```
+
+---
+
 ## Claude Code로 새 쇼츠 만들기
 
 1. 직접 촬영한 스트레칭 원본 영상을 `input/` 폴더에 넣습니다. (예: `input/my-stretch.mp4`)
@@ -52,7 +65,7 @@ npm run demo
 /make-short input/my-stretch.mp4 누워서 하는 발목 펌핑 스트레칭
 ```
 
-Claude Code가 자동으로:
+Antigravity와 Claude Code 모두 자동으로:
 1. 원본 영상 길이·해상도를 분석하고
 2. 인기 쇼츠 구조(훅 → 근육 원리 → 자세 → 호흡/타이머 → 주의사항 → 세트 안내)에 맞춰 `episodes/<slug>/episode.json`을 작성한 뒤
 3. 무료 한국어 AI 보이스(`voice.mp3`) + 타이밍(`timings.json`)을 생성하고
