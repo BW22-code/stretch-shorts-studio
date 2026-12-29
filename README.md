@@ -291,14 +291,18 @@ AI에게 그냥 한글로 *"허리랑 엉덩이 강조해 줘"* 라고 말하면
 
 ---
 
-## 주요 명령어 한눈에 보기
+## 주요 작업 한눈에 보기 (명령어 몰라도 채팅으로 가능!)
 
-| 명령어 | 설명 |
+Antigravity 앱이나 Claude Code 채팅창에서는 **아래 왼쪽처럼 평소 대화하듯이 말하면 AI가 알아서 실행**해 줍니다. 터미널 명령어는 직접 실행하고 싶을 때만 참고하세요.
+
+| 앱 채팅창에서 그냥 하는 말 (추천) | 직접 실행할 때의 터미널 명령어 |
 | :--- | :--- |
-| `npm run demo` | 샘플 데모 배경 + 흉추 회전 쇼츠 전체 렌더링 |
-| `npm run inspect -- input/clip.mp4` | 원본 영상 해상도 · FPS · 길이 · 회전 확인 |
-| `npm run build-episode -- <slug>` | 특정 에피소드 미리보기 5장 + 최종 MP4 렌더링 |
-| `npm run build-episode -- <slug> -- --qa-only` | 미리보기 이미지 5장만 빠르게 생성 (디자인 점검용) |
-| `npm run build-episode -- <slug> -- --force-tts` | 대본 수정 후 AI 보이스 재합성 + 렌더링 |
-| `npm run studio` | Remotion Studio 브라우저 실시간 미리보기 |
-| `npm test && npm run typecheck` | 테스트 및 타입 체크 실행 |
+| *"잘 돌아가는지 샘플 쇼츠 하나 뽑아봐줘"* | `npm run demo` |
+| *"올린 영상으로 발목 펌핑 쇼츠 만들어줘"* | `/make-short input/clip.mp4 발목 펌핑` |
+| *"내가 올린 영상 길이랑 화질 확인해줘"* | `npm run inspect -- input/clip.mp4` |
+| *"영상 뽑기 전에 미리보기 이미지 5장만 먼저 보여줘"* | `npm run build-episode -- <slug> -- --qa-only` |
+| *"방금 고친 대본으로 목소리 새로 입혀서 다시 만들어줘"* | `npm run build-episode -- <slug> -- --force-tts` |
+| *"최종 MP4 영상 렌더링해 줘"* | `npm run build-episode -- <slug>` |
+| *"[참고 이미지 첨부] 이 분위기처럼 자막이랑 색감 바꿔줘"* | *(AI가 `tokens.ts`·컴포넌트 자동 수정)* |
+| *"브라우저에서 실시간 미리보기 열어줘"* | `npm run studio` |
+| *"코드 문제 없는지 테스트 돌려줘"* | `npm test && npm run typecheck` |
