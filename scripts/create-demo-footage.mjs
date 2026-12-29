@@ -13,15 +13,15 @@ import { fileURLToPath } from "node:url";
 export function createDemoFootage(outputPath, durationSec = 10) {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
-  // Render soft ambient studio gradient at 270x480 and smoothly upscale to 1080x1920
-  // for silky studio lighting and sub-second encoding on any CPU.
+  // Render soft ambient studio gradient at 270x480 with heavy Gaussian blur
+  // and upscale to 1080x1920 for a silky, zero-edge wellness studio backdrop.
   const filter = [
-    `color=c=#1E293B:s=270x480:r=30:d=${durationSec}[bg]`,
-    `color=c=#334155:s=270x240:r=30:d=${durationSec},format=rgba,colorchannelmixer=aa=0.55[upper]`,
-    `color=c=#0F766E:s=180x180:r=30:d=${durationSec},format=rgba,colorchannelmixer=aa=0.22[glow]`,
+    `color=c=#0F172A:s=270x480:r=30:d=${durationSec}[bg]`,
+    `color=c=#1E293B:s=270x260:r=30:d=${durationSec},format=rgba,colorchannelmixer=aa=0.85[upper]`,
+    `color=c=#0D9488:s=150x150:r=30:d=${durationSec},format=rgba,colorchannelmixer=aa=0.28[glow]`,
     `[bg][upper]overlay=0:0[b1]`,
-    `[b1][glow]overlay=x='45+16*sin(t*0.6)':y='105+12*cos(t*0.45)'[b2]`,
-    `[b2]vignette=PI/4,scale=1080:1920:flags=bilinear,format=yuv420p[v]`,
+    `[b1][glow]overlay=x='60+18*sin(t*0.6)':y='135+14*cos(t*0.45)'[b2]`,
+    `[b2]gblur=sigma=42,vignette=PI/4.5,scale=1080:1920:flags=bilinear,format=yuv420p[v]`,
   ].join(";");
 
   try {

@@ -137,7 +137,7 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
             position: "absolute",
             left: 220,
             top: anchorY - 34,
-            width: 170,
+            width: 260,
             fontFamily: TYPOGRAPHY.fontFamily,
             textShadow: "0 2px 12px rgba(0, 0, 0, 0.75)",
           }}

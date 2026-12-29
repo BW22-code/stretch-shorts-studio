@@ -56,6 +56,7 @@ export const IntroHook: React.FC<IntroHookProps> = ({
           color: COLORS.textPrimary,
           textShadow: "0 6px 28px rgba(0, 0, 0, 0.72)",
           wordBreak: "keep-all",
+          whiteSpace: "pre-line",
         }}
       >
         {headline}

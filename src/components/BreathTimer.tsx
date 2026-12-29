@@ -31,7 +31,7 @@ export const BreathTimer: React.FC<BreathTimerProps> = ({
   const dashOffset = circumference * (1 - progress);
   const palette = MODE_COLORS[mode];
 
-  const enterOpacity = Math.max(0, Math.min(1, elapsedMs / 200));
+  const enterOpacity = Math.max(0, Math.min(1, elapsedMs / 120));
 
   return (
     <div

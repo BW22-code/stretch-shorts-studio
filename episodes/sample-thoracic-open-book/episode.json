@@ -1,0 +1,98 @@
+{
+  "slug": "sample-thoracic-open-book",
+  "title": "벽 흉추 회전 스트레칭",
+  "repBadge": "8~10회 × 2세트",
+  "audio": {
+    "mode": "tts",
+    "voice": "ko-KR-SunHiNeural",
+    "rate": "+4%",
+    "pitch": "+0Hz"
+  },
+  "video": {
+    "clips": [
+      {
+        "src": "demo/thoracic-demo.mp4",
+        "playbackRate": 1,
+        "loop": true,
+        "muted": true,
+        "cropPosition": "center center"
+      }
+    ]
+  },
+  "segments": [
+    {
+      "id": "hook",
+      "text": "허리 아픈데 왜 **등부터** 풀어야 할까요?",
+      "pauseAfterMs": 350,
+      "introHook": {
+        "headline": "허리 아플 때,\n등부터 푸세요",
+        "subline": "벽에서 1분 · 흉추 회전 루틴"
+      }
+    },
+    {
+      "id": "anatomy",
+      "text": "굳은 **등뼈와 어깨**가 풀리면 허리 부담이 확 줄어듭니다.",
+      "pauseAfterMs": 300,
+      "anatomy": {
+        "view": "back",
+        "muscles": ["thoracic", "shoulders"],
+        "label": "흉추 · 후면 어깨",
+        "position": "top-left",
+        "accent": "coral"
+      }
+    },
+    {
+      "id": "setup",
+      "text": "벽을 보고 서서 양팔을 **T자**로 가볍게 대주세요.",
+      "pauseAfterMs": 300,
+      "anatomy": {
+        "view": "front",
+        "muscles": ["chest", "shoulders"],
+        "label": "가슴 · 전면 어깨",
+        "position": "top-left",
+        "accent": "mint"
+      }
+    },
+    {
+      "id": "rotate-breath",
+      "text": "한쪽 팔을 **180도** 활짝 열며 숨을 깊게 내쉬세요.",
+      "pauseAfterMs": 2100,
+      "anatomy": {
+        "view": "back",
+        "muscles": ["thoracic", "chest"],
+        "label": "흉추 회전 가동",
+        "position": "top-left",
+        "accent": "coral"
+      },
+      "arrow": {
+        "direction": "arc-right",
+        "label": "시선도 함께 180°",
+        "x": 640,
+        "y": 720
+      },
+      "breathTimer": {
+        "mode": "exhale",
+        "label": "내쉬며 2초 유지",
+        "durationMs": 2000
+      }
+    },
+    {
+      "id": "caution",
+      "text": "이때 **허리가 꺾이지 않게** 복부에 살짝 힘을 주세요.",
+      "pauseAfterMs": 350,
+      "postureCue": {
+        "type": "dont",
+        "text": "허리 과도하게 꺾기 금지"
+      }
+    },
+    {
+      "id": "outro",
+      "text": "좌우 **8~10회**, 자기 전 딱 1분만 따라 해보세요.",
+      "pauseAfterMs": 450,
+      "postureCue": {
+        "type": "do",
+        "text": "하루 1분 · 좌우 8~10회 × 2세트"
+      }
+    }
+  ]
+}
