@@ -1,5 +1,5 @@
 import React from "react";
-import { Img, OffthreadVideo, staticFile } from "remotion";
+import { Img, Loop, OffthreadVideo, staticFile } from "remotion";
 import {
   MUSCLE_VIEW_COVERAGE,
   type AnatomyMotion,
@@ -90,7 +90,9 @@ export interface AnatomyOverlayProps {
   motion?: AnatomyMotion;
   mediaSrc?: string;
   mediaKind?: "auto" | "image" | "video";
+  mediaDurationSec?: number;
   layout?: "floating" | "top-inset";
+  stepBadge?: string;
   theme?: ThemeName;
   frame: number;
   fps: number;
@@ -223,7 +225,9 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
   motion = "auto",
   mediaSrc,
   mediaKind = "auto",
+  mediaDurationSec,
   layout = "floating",
+  stepBadge,
   theme = "warm-wellness",
   frame,
   fps,
@@ -246,7 +250,7 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
   const resolvedMotion = resolveAnatomyMotion(muscles, motion);
   const top = position === "mid-left" ? 390 : SAFE_ZONE.anatomyTop;
 
-  // Mode 1: Photorealistic 3D Anatomy PNG cutout or 3D Animation MP4 clip
+  // Mode 1: Photorealistic 3D Anatomy PNG cutout or Meta Muse 3D Animation MP4 clip
   if (mediaSrc) {
     const kind = resolveMediaKind(mediaSrc, mediaKind);
     const resolvedUrl =
@@ -254,14 +258,29 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
         ? mediaSrc
         : staticFile(mediaSrc);
 
+    const loopDurationFrames =
+      kind === "video" && mediaDurationSec && mediaDurationSec > 0
+        ? Math.max(1, Math.floor(mediaDurationSec * fps))
+        : null;
+
+    const renderVideoNode = (videoStyle: React.CSSProperties) => {
+      const vid = <OffthreadVideo src={resolvedUrl} muted style={videoStyle} />;
+      if (loopDurationFrames && loopDurationFrames < durationInFrames) {
+        return <Loop durationInFrames={loopDurationFrames}>{vid}</Loop>;
+      }
+      return vid;
+    };
+
     // 2.5D rhythmic muscle expansion + subtle warm saturation glow wave
     const breatheScale = 1 + stretchPhase * 0.042;
     const glowBrightness = 1 + stretchPhase * 0.06;
     const glowSaturate = 1 + stretchPhase * 0.22;
 
     if (layout === "top-inset") {
-      // Softly feathered top close-up strip (upgraded zero-hard-edge version of split-screen spine/disc animations)
-      const insetH = 440;
+      // Instagram Reels 3D Muse Split: silky feathered top strip + editorial step/benefit pill
+      // Seam pill sits at y=446px (strictly inside Instagram 4:5 profile grid crop y: 285..1635)
+      const insetH = 510;
+      const pillTop = 446;
       return (
         <div
           data-testid="anatomy-overlay"
@@ -270,7 +289,7 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
             left: 0,
             top: 0,
             width: VIDEO_WIDTH,
-            height: insetH,
+            height: insetH + 80,
             opacity,
             pointerEvents: "none",
           }}
@@ -278,20 +297,18 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
           <div
             data-testid="anatomy-3d-media"
             data-media-kind={kind}
+            data-layout="top-inset"
             style={{
-              width: "100%",
-              height: "100%",
-              WebkitMaskImage: "linear-gradient(180deg, black 68%, transparent 100%)",
-              maskImage: "linear-gradient(180deg, black 68%, transparent 100%)",
+              width: VIDEO_WIDTH,
+              height: insetH,
+              WebkitMaskImage:
+                "linear-gradient(180deg, black 0%, black 70%, transparent 100%)",
+              maskImage: "linear-gradient(180deg, black 0%, black 70%, transparent 100%)",
               overflow: "hidden",
             }}
           >
             {kind === "video" ? (
-              <OffthreadVideo
-                src={resolvedUrl}
-                muted
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
+              renderVideoNode({ width: "100%", height: "100%", objectFit: "cover" })
             ) : (
               <Img
                 src={resolvedUrl}
@@ -304,6 +321,87 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
                 }}
               />
             )}
+          </div>
+
+          {/* Editorial Reels step & active muscle glass pill below the feathered seam */}
+          <div
+            data-testid="top-inset-label-pill"
+            style={{
+              position: "absolute",
+              left: SAFE_ZONE.left,
+              top: pillTop,
+              maxWidth: SAFE_ZONE.right - SAFE_ZONE.left,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "11px 22px",
+              borderRadius: 999,
+              backgroundColor: palette.glassBg,
+              backdropFilter: "blur(16px)",
+              border: `1px solid ${palette.glassBorder}`,
+              boxShadow: palette.glassShadow,
+              fontFamily: TYPOGRAPHY.fontFamily,
+            }}
+          >
+            {stepBadge ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "3px 11px",
+                  borderRadius: 999,
+                  backgroundColor: accentColor,
+                  color: "#FFFDF9",
+                  fontSize: 21,
+                  fontWeight: 700,
+                  letterSpacing: "-0.01em",
+                  flexShrink: 0,
+                }}
+              >
+                {stepBadge}
+              </span>
+            ) : (
+              <span
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  backgroundColor: accentColor,
+                  boxShadow: `0 0 ${8 + stretchPhase * 6}px ${accentGlow}`,
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            <span
+              style={{
+                fontSize: 27,
+                fontWeight: 700,
+                color: palette.glassText,
+                letterSpacing: "-0.015em",
+                wordBreak: "keep-all",
+              }}
+            >
+              {label}
+            </span>
+            <span
+              style={{
+                width: 1,
+                height: 18,
+                backgroundColor: palette.glassBorder,
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontSize: 21,
+                fontWeight: 600,
+                color: accentColor,
+                flexShrink: 0,
+              }}
+            >
+              자극 부위 · {MOTION_BADGE_LABELS[resolvedMotion]}
+            </span>
           </div>
         </div>
       );
@@ -342,6 +440,7 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
         <div
           data-testid="anatomy-3d-media"
           data-media-kind={kind}
+          data-layout="floating"
           style={{
             position: "relative",
             width: mediaW,
@@ -360,16 +459,12 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
           }}
         >
           {kind === "video" ? (
-            <OffthreadVideo
-              src={resolvedUrl}
-              muted
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                filter: "drop-shadow(0 10px 24px rgba(42, 32, 22, 0.18))",
-              }}
-            />
+            renderVideoNode({
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              filter: "drop-shadow(0 10px 24px rgba(42, 32, 22, 0.18))",
+            })
           ) : (
             <Img
               src={resolvedUrl}

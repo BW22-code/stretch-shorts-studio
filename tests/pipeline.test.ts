@@ -7,6 +7,7 @@ import { inspectVideo, parseProbeMetadata } from "../scripts/inspect-video.mjs";
 import { createDemoFootage } from "../scripts/create-demo-footage.mjs";
 import { sampleFrames } from "../scripts/sample-frames.mjs";
 import { validateAndSyncEpisode } from "../scripts/sync-episode.mjs";
+import { generateMuseKit } from "../scripts/generate-muse-kit.mjs";
 import { TimingsSchema } from "../src/schema/episode";
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "stretch-shorts-test-"));
@@ -398,4 +399,54 @@ describe("media & voice timing pipeline", () => {
     expect(edgeA).toBe(0);
     expect(centerA).toBeGreaterThan(200);
   });
+
+  it("generates copy-paste Meta Muse 3D anatomy prompts and reference keyframes via generateMuseKit", () => {
+    const vidPath = path.join(tmpRoot, "wall-stretch.mp4");
+    createDemoFootage(vidPath, 4);
+
+    const epDir = path.join(tmpRoot, "ep-muse");
+    const outDir = path.join(tmpRoot, "out-muse");
+    fs.mkdirSync(epDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(epDir, "episode.json"),
+      JSON.stringify({
+        slug: "ep-muse",
+        title: "벽 흉추 열기 릴스",
+        repBadge: "3초 유지 × 8회",
+        theme: "warm-wellness",
+        audio: { mode: "tts" },
+        video: { clips: [{ src: vidPath }] },
+        segments: [
+          { id: "hook", text: "굽은 등, **벽에서 1분**이면 풀립니다." },
+          {
+            id: "thoracic-open",
+            text: "가슴을 활짝 열며 **흉추**를 부드럽게 펴주세요.",
+            anatomy: {
+              view: "side",
+              muscles: ["thoracic", "chest"],
+              label: "흉추 · 대흉근 열기",
+              layout: "top-inset",
+              stepBadge: "01",
+              musePromptHint: "standing facing wall with forearms pressed vertically, opening chest gently",
+            },
+          },
+        ],
+      })
+    );
+
+    const kit = generateMuseKit("ep-muse", { episodeDir: epDir, outputDir: outDir });
+    expect(kit.items).toHaveLength(1);
+    expect(fs.existsSync(kit.promptFile)).toBe(true);
+    expect(kit.items[0].refImagePath).toBeTruthy();
+    expect(fs.existsSync(kit.items[0].refImagePath!)).toBe(true);
+
+    const md = fs.readFileSync(kit.promptFile, "utf8");
+    expect(md).toContain("16:9");
+    expect(md).toContain("thoracic spine");
+    expect(md).toContain("pectoralis");
+    expect(md).toContain("No text, no labels");
+    expect(md).toContain("standing facing wall");
+    expect(md).toContain("public/anatomy/ep-muse-thoracic-open.mp4");
+  });
 });
+

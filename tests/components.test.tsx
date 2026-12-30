@@ -146,6 +146,12 @@ describe("editorial motion overlay components", () => {
     expect(h.getByText("8~10회 × 2세트")).toBeTruthy();
     cleanup();
 
+    const hiddenPill = render(
+      <HeaderBadge title="흉추 회전 스트레칭" repBadge="8~10회 × 2세트" progress={0.4} hidePill />
+    );
+    expect(hiddenPill.queryByText("흉추 회전 스트레칭")).toBeNull();
+    cleanup();
+
     const hook = render(
       <IntroHook headline="허리 통증, 등부터 푸세요" subline="벽 1분 흉추 회전" localMs={400} durationMs={2200} />
     );

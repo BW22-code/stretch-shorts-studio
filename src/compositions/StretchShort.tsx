@@ -119,6 +119,9 @@ export const StretchShort: React.FC<StretchShortProps> = ({
   }
 
   const theme = episode.theme ?? "warm-wellness";
+  const isTopInsetActive = Boolean(
+    active?.segment.anatomy?.mediaSrc && active.segment.anatomy.layout === "top-inset"
+  );
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme === "warm-wellness" ? "#F4EFE8" : "#0F172A", overflow: "hidden" }}>
@@ -140,6 +143,7 @@ export const StretchShort: React.FC<StretchShortProps> = ({
         repBadge={episode.repBadge}
         progress={overallProgress}
         theme={theme}
+        hidePill={isTopInsetActive}
       />
 
       {/* 3. Opening editorial hook */}
@@ -153,7 +157,7 @@ export const StretchShort: React.FC<StretchShortProps> = ({
         />
       ) : null}
 
-      {/* 4. Zoomed box-free translucent SVG kinetic muscle anatomy overlay */}
+      {/* 4. Zoomed box-free SVG or photorealistic 3D / Meta Muse anatomy overlay */}
       {active?.segment.anatomy ? (
         <AnatomyOverlay
           view={active.segment.anatomy.view}
@@ -165,7 +169,9 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           motion={active.segment.anatomy.motion}
           mediaSrc={active.segment.anatomy.mediaSrc}
           mediaKind={active.segment.anatomy.mediaKind}
+          mediaDurationSec={active.segment.anatomy.mediaDurationSec}
           layout={active.segment.anatomy.layout}
+          stepBadge={active.segment.anatomy.stepBadge}
           theme={theme}
           frame={segLocalFrame}
           fps={fps}

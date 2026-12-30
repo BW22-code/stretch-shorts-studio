@@ -6,6 +6,17 @@ import { render, cleanup } from "@testing-library/react";
 vi.mock("remotion", () => ({
   Img: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img {...props} />,
   OffthreadVideo: (props: React.VideoHTMLAttributes<HTMLVideoElement>) => <video {...props} />,
+  Loop: ({
+    durationInFrames,
+    children,
+  }: {
+    durationInFrames: number;
+    children: React.ReactNode;
+  }) => (
+    <div data-testid="remotion-loop" data-loop-frames={durationInFrames}>
+      {children}
+    </div>
+  ),
   staticFile: (p: string) => `/${p}`,
 }));
 
@@ -161,4 +172,47 @@ describe("Box-free SVG Anatomy Library", () => {
     expect(root.style.border).toBe("");
     expect(root.style.backgroundColor).toBe("");
   });
+
+  it("renders Instagram Reels top-inset Muse 3D MP4 with loop, feathered edge, and step/muscle pill", () => {
+    const { container, getByText } = render(
+      <AnatomyOverlay
+        view="side"
+        muscles={["thoracic", "chest"] as MuscleId[]}
+        label="흉추 · 대흉근 열기"
+        stepBadge="01"
+        layout="top-inset"
+        mediaSrc="anatomy/muse-thoracic.mp4"
+        mediaDurationSec={4}
+        theme="warm-wellness"
+        frame={30}
+        fps={30}
+        durationInFrames={210}
+      />
+    );
+
+    const mediaEl = container.querySelector('[data-testid="anatomy-3d-media"]');
+    expect(mediaEl?.getAttribute("data-media-kind")).toBe("video");
+    expect(mediaEl?.getAttribute("data-layout")).toBe("top-inset");
+
+    // 4s Muse clip inside 7s segment must loop cleanly without freezing
+    const loopEl = container.querySelector('[data-testid="remotion-loop"]');
+    expect(loopEl).not.toBeNull();
+    expect(Number(loopEl?.getAttribute("data-loop-frames"))).toBe(120);
+
+    // Muted video element so Muse audio never clashes with Korean voiceover
+    const videoEl = container.querySelector("video") as HTMLVideoElement | null;
+    expect(videoEl).not.toBeNull();
+    expect(videoEl?.muted).toBe(true);
+
+    // Refined editorial step + muscle pill right below the feathered seam
+    expect(getByText("01")).toBeTruthy();
+    expect(getByText("흉추 · 대흉근 열기")).toBeTruthy();
+    const pill = container.querySelector('[data-testid="top-inset-label-pill"]') as HTMLElement | null;
+    expect(pill).not.toBeNull();
+    const pillTop = parseFloat(pill!.style.top);
+    // Inside Instagram Reels 4:5 profile grid crop (285..1635) and safe zone
+    expect(pillTop).toBeGreaterThanOrEqual(285);
+    expect(pillTop).toBeLessThanOrEqual(SAFE_ZONE.bottom);
+  });
 });
+

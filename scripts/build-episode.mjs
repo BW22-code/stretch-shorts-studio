@@ -7,6 +7,7 @@ import { EpisodeSchema } from "../src/schema/episode.ts";
 import { VIDEO_FPS } from "../src/theme/tokens.ts";
 import { inspectVideo } from "./inspect-video.mjs";
 import { validateAndSyncEpisode } from "./sync-episode.mjs";
+import { generateMuseKit } from "./generate-muse-kit.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -122,7 +123,7 @@ export async function buildEpisode(slug, options = {}) {
       bgmRel = stageAsset(absBgm, stagingDir, `bgm${path.extname(absBgm) || ".mp3"}`);
     }
 
-    // Stage optional 3D anatomy media files (PNG cutouts or MP4 animations) per segment
+    // Stage optional 3D anatomy media files (PNG cutouts or Meta Muse MP4 animations) per segment
     const stagedSegments = episode.segments.map((seg, idx) => {
       if (!seg.anatomy?.mediaSrc) return seg;
       const src = seg.anatomy.mediaSrc;
@@ -130,9 +131,27 @@ export async function buildEpisode(slug, options = {}) {
       const absMedia = resolveSourceFile(src, episodeDir);
       const ext = path.extname(absMedia) || ".png";
       const stagedRel = stageAsset(absMedia, stagingDir, `anatomy-${idx}${ext}`);
+      const isVideo =
+        seg.anatomy.mediaKind === "video" ||
+        (seg.anatomy.mediaKind === "auto" && [".mp4", ".mov", ".webm"].includes(ext.toLowerCase()));
+      let mediaDurationSec = seg.anatomy.mediaDurationSec;
+      if (isVideo && !mediaDurationSec) {
+        try {
+          const mediaMeta = inspectVideo(absMedia);
+          if (mediaMeta.durationSec > 0) {
+            mediaDurationSec = mediaMeta.durationSec;
+          }
+        } catch {
+          // Non-fatal: fall back to playing without explicit loop duration
+        }
+      }
       return {
         ...seg,
-        anatomy: { ...seg.anatomy, mediaSrc: stagedRel },
+        anatomy: {
+          ...seg.anatomy,
+          mediaSrc: stagedRel,
+          ...(mediaDurationSec ? { mediaDurationSec } : {}),
+        },
       };
     });
 
@@ -199,7 +218,19 @@ export async function buildEpisode(slug, options = {}) {
       console.log(`Done! Output saved to: ${outMp4}`);
     }
 
-    return { outMp4, qaDir, qaFiles: qaPicks.map((p) => path.join(qaDir, p.name)) };
+    // Always generate copy-paste Meta Muse 3D anatomy prompts + reference keyframes
+    let museKit = null;
+    if (episode.segments.some((s) => Boolean(s.anatomy))) {
+      museKit = generateMuseKit(slug);
+      console.log(`Meta Muse 3D prompt kit saved to: ${museKit.promptFile}`);
+    }
+
+    return {
+      outMp4,
+      qaDir,
+      qaFiles: qaPicks.map((p) => path.join(qaDir, p.name)),
+      musePromptFile: museKit?.promptFile ?? null,
+    };
   } finally {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }

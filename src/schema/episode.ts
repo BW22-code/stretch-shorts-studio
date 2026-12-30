@@ -53,7 +53,10 @@ export const AnatomyDirectiveSchema = z
     motion: AnatomyMotionSchema.default("auto"),
     mediaSrc: z.string().min(1).optional(),
     mediaKind: z.enum(["auto", "image", "video"]).default("auto"),
+    mediaDurationSec: z.number().positive().optional(),
     layout: z.enum(["floating", "top-inset"]).default("floating"),
+    stepBadge: z.string().min(1).optional(),
+    musePromptHint: z.string().min(1).optional(),
   })
   .superRefine((anatomy, ctx) => {
     for (let i = 0; i < anatomy.muscles.length; i++) {

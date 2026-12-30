@@ -32,16 +32,22 @@ Based on top Korean stretching Shorts analysis, favor **one signature dynamic mo
 - **Back (`view: "back"`):** `neck`, `trapezius`, `shoulders`, `thoracic`, `lumbar`, `glutes`, `hamstrings`, `calves`, `ankles_arch`
 - **Side (`view: "side"`):** `neck`, `shoulders`, `chest`, `thoracic`, `lumbar`, `glutes`, `hip_flexors`, `quads`, `hamstrings`, `calves`, `ankles_arch`
 
-## Theme & 3D / Zoomed Kinetic Anatomy (Defaults)
+## Theme & 3D / Meta Muse Anatomy Workflow (Instagram Reels & Shorts)
 - `theme`: defaults to `"warm-wellness"` (soft frosted ivory pills, warm charcoal ink, terracotta/sage organic accents — designed for bright home/pilates interiors). Set `"dark-editorial"` for moody dark gym footage.
-- `anatomy.mediaSrc` (recommended for maximum realism): path to a transparent **3D photorealistic anatomy PNG cutout** (created via `npm run cutout-anatomy`) OR a **3D anatomy animation MP4 clip** (e.g. Veo/Kling/Runway). Renders box-free with 2.5D breathing/glow motion (`layout: "floating"`) or soft top-edge fade (`layout: "top-inset"`).
+- **Meta Muse (Muse Video 2) 3D Anatomy Workflow (Option A — Free & Highest Motion Quality):**
+  - Always populate `anatomy.musePromptHint` (concise English description of the person's exact stretching pose from `sample-frames`) and `anatomy.stepBadge` (`"01"`, `"02"`, ...) in `episode.json`.
+  - Every `npm run build-episode -- <slug>` automatically generates **`output/<slug>-muse-prompts.md`** + reference keyframe JPGs in **`output/<slug>-muse-refs/`**.
+  - **ALWAYS include the copy-paste ready Meta Muse prompt(s) and reference image name(s) in your reply when a video finishes**, so the user can paste directly into the free Meta Muse app (`16:9`, `4~6s`).
+  - When the user brings back the Muse 3D MP4 clip(s), save them to `public/anatomy/` (or `episodes/<slug>/`), set `anatomy.mediaSrc` and `anatomy.layout: "top-inset"`, and re-render. `build-episode.mjs` auto-measures the MP4 duration so it loops seamlessly, mutes Muse audio, hides the header pill while the top strip is active, and places the editorial step/muscle pill cleanly inside Instagram Reels' 4:5 profile grid safe zone (`y: 446px`).
+- `anatomy.mediaSrc` also supports transparent 3D PNG cutouts (`npm run cutout-anatomy`, `layout: "floating"`).
 - `anatomy.zoom` / `anatomy.motion`: fallback when `mediaSrc` is omitted — automatically zooms the translucent SVG ~2.3× onto `"upper"`, `"core"`, or `"lower"` with kinetic stretch vectors (`"open"`, `"elongate"`, `"pump"`, `"rotate"`).
 
 ## Available Commands
 - Inspect raw clip: `npm run inspect -- input/<clip>.mp4`
 - Sample 5 frames for visual movement & muscle detection: `npm run sample-frames -- input/<clip>.mp4 output/_frames 5`
+- Generate copy-paste Meta Muse 3D prompts + reference frames only: `npm run muse-kit -- <slug>`
 - Cut out white background from AI 3D anatomy image: `npm run cutout-anatomy -- <src.jpg> episodes/<slug>/anatomy-3d.png`
-- Build & render episode: `npm run build-episode -- <slug>`
+- Build & render episode (also generates Muse prompt kit): `npm run build-episode -- <slug>`
 - Force TTS regeneration after script edits: `npm run build-episode -- <slug> -- --force-tts`
 - Fast QA keyframe stills only (skip MP4 encode): `npm run build-episode -- <slug> -- --qa-only`
 - Offline test without network TTS: `npm run build-episode -- <slug> -- --mock-audio --force-tts`

@@ -18,35 +18,28 @@ Use this skill whenever the user wants to produce a new stretching or mobility Y
      - **Room lighting & vibe:** Bright/warm home or pilates interior → `theme: "warm-wellness"` (default); dark moody gym/studio → `theme: "dark-editorial"`.
      - **Subject position on screen:** Place `arrow` (`x, y`) cleanly next to the moving joint/chest/limb without overlapping the face or colliding with `BreathTimer` (`y ≈ 970, left: 64`) or `AnatomyOverlay` (top-left).
 
-2. **Generate pose-matched 3D photorealistic anatomy overlay (RECOMMENDED when `generate_image` is available)**
-   - Using the best peak-stretch sampled frame from `output/_frames/` as `ImagePaths` reference, call `generate_image` to create a cropped upper/core/lower **translucent frosted-glass 3D medical anatomy illustration matching the exact stretching posture**, with ONLY the actively stretching muscles rendered as glowing striated warm terracotta-coral 3D muscle fibers on a **pure solid `#FFFFFF` white background** (zero text, zero borders, zero wall/furniture).
-   - Convert it to a box-free transparent PNG with soft bottom edge fade:
-     `npm run cutout-anatomy -- <generated-image-path> episodes/<slug>/anatomy-3d.png`
-   - Reference `"mediaSrc": "anatomy-3d.png"` inside the segment's `anatomy` object (supports both transparent 3D `.png` images with automatic 2.5D breathing/glow motion AND 3D `.mp4` animation clips from Veo/Kling/Runway, with `"layout": "floating"` default or `"layout": "top-inset"` for close-up spine/disc relief clips).
-   - If image generation is unavailable, omit `mediaSrc` to fall back cleanly to the built-in 2.3× zoomed kinetic SVG silhouettes.
-
-3. **Author `episodes/<slug>/episode.json`**
+2. **Design `episodes/<slug>/episode.json` for Instagram Reels & Meta Muse 3D Split**
    - Choose a clean lowercase hyphenated `<slug>` (e.g. `wall-chest-open`, `ankle-pumping`, `cobra-child-pose`).
    - Follow the high-retention 6-segment structure from `AGENTS.md`:
      - `hook` (`introHook` headline with `\n` line break + short `subline`)
-     - `anatomy` (box-free **regional close-up** silhouette with `zoom: "auto"` [2.3× upper/core/lower close-up], `motion: "open" | "elongate" | "pump" | "rotate"`, 1–2 valid `(view, muscle)` pairs matching the observed movement, and concise Korean `label`)
+     - `anatomy` (1–2 valid `(view, muscle)` pairs matching the observed movement, concise Korean `label`, `stepBadge: "01"`, and **`musePromptHint`** describing the exact stretching posture observed in `output/_frames/` in clear English so Meta Muse Video 2 generates an accurate 3D moving anatomy clip!)
      - `setup` (clear starting position)
      - `action` / `breath-hold` (`arrow` positioned from sampled frames + `breathTimer` with matching `pauseAfterMs`)
      - `caution` (`postureCue` with `type: "dont"`)
      - `outro` (clear rep/set takeaway with `postureCue` `type: "do"`)
    - Keep each segment concise (~16–28 Korean characters) with 1 `**keyword**` highlight so subtitles sit cleanly in 1–2 balanced lines.
-   - Reference `episodes/sample-thoracic-open-book/episode.json` for exact schema structure, and ensure every `(view, muscle)` pair is valid (`front` / `back` / `side` coverage listed in `AGENTS.md`).
+   - If the user has ALREADY uploaded Meta Muse 3D MP4 clip(s), save them to `public/anatomy/<slug>-<segment-id>.mp4` and set `"mediaSrc": "anatomy/<slug>-<segment-id>.mp4"`, `"layout": "top-inset"`, `"stepBadge": "01"`.
+   - If no Muse MP4 exists yet, you may either omit `mediaSrc` (clean 2.3× zoomed kinetic SVG fallback while waiting for Muse) OR optionally generate a 3D cutout PNG via `generate_image` + `npm run cutout-anatomy`.
 
 3. **Generate TTS & QA preview frames first**
    - Run `npm run build-episode -- <slug> -- --force-tts --qa-only`.
    - Visually inspect every PNG in `output/<slug>-qa/`:
      - Soft, warm contrast over the actual video background (no muddy shadows or harsh tech boxes)
-     - Zoomed anatomy close-up (`upper`/`core`/`lower`) clearly shows the active moving muscles with kinetic stretch arrows
-     - No overlap between `BreathTimer`/`DirectionArrow` and the person's face or primary moving arm
-     - Clean Korean wrapping (no 1–2 char orphan lines) and strict safe-zone clearance (`x <= 890px`, `y <= 1480px`)
+     - Clean top-inset Muse 3D strip (or zoomed anatomy close-up) with zero overlap against `HeaderBadge`, `BreathTimer`, or the person's face
+     - Clean Korean wrapping (no 1–2 char orphan lines) and strict Instagram Reels / Shorts safe-zone clearance (`x <= 890px`, `y <= 1480px`)
    - Refine `episodes/<slug>/episode.json` and re-run `--qa-only` if anything looks off (pass `--force-tts` only if narration text or pauses changed).
 
-4. **Render the final MP4 and verify**
-   - Run `npm run build-episode -- <slug>`.
+4. **Render the final MP4 and hand over the copy-paste Meta Muse 3D prompts**
+   - Run `npm run build-episode -- <slug>`. (This automatically writes `output/<slug>-muse-prompts.md` and extracts pose reference frames into `output/<slug>-muse-refs/`!)
    - Verify the final file via `npm run inspect -- output/<slug>.mp4` (`1080×1920`, `30fps`, `hasAudio: true`).
-   - Share the rendered MP4 path (or embed/upload to Drive if requested), duration, voice used, and sequence summary with the user.
+   - **MANDATORY:** Read `output/<slug>-muse-prompts.md` and present the **ready-to-copy-paste Meta Muse prompt(s)** + reference keyframe path directly in your reply so the user can immediately paste them into Meta Muse (`16:9`, `4~6s`) and upload the resulting 3D MP4 back to finish the top-inset Reels merge!

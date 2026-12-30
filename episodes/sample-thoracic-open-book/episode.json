@@ -38,7 +38,9 @@
         "muscles": ["thoracic", "shoulders"],
         "label": "흉추 · 후면 어깨",
         "position": "top-left",
-        "accent": "coral"
+        "accent": "coral",
+        "stepBadge": "01",
+        "musePromptHint": "upper back and thoracic spine gently extending and opening while shoulders relax downward"
       }
     },
     {
@@ -50,7 +52,9 @@
         "muscles": ["chest", "shoulders"],
         "label": "가슴 · 전면 어깨",
         "position": "top-left",
-        "accent": "mint"
+        "accent": "mint",
+        "stepBadge": "02",
+        "musePromptHint": "standing facing forward with both arms lifted in a gentle T-shape, opening chest and anterior deltoids"
       }
     },
     {
@@ -63,6 +67,8 @@
         "label": "흉추 · 가슴 열기",
         "position": "top-left",
         "accent": "coral",
+        "stepBadge": "03",
+        "musePromptHint": "standing side-profile at a wall, rotating one arm smoothly open 180 degrees while expanding ribcage and thoracic spine",
         "mediaSrc": "anatomy/wall-thoracic-3d.png"
       },
       "arrow": {
