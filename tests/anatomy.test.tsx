@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup } from "@testing-library/react";
+
+vi.mock("remotion", () => ({
+  Img: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img {...props} />,
+  OffthreadVideo: (props: React.VideoHTMLAttributes<HTMLVideoElement>) => <video {...props} />,
+  staticFile: (p: string) => `/${p}`,
+}));
+
 import { MUSCLE_IDS, type MuscleId } from "../src/schema/episode";
 import { SAFE_ZONE } from "../src/theme/tokens";
 import { AnatomyOverlay, MUSCLE_VIEW_COVERAGE } from "../src/components/AnatomyOverlay";
@@ -130,5 +137,28 @@ describe("Box-free SVG Anatomy Library", () => {
     expect(lowerSvg?.getAttribute("data-zoom-region")).toBe("lower");
     const lowerKinetic = lower.container.querySelector('[data-testid="kinetic-muscle-motion"]');
     expect(lowerKinetic?.getAttribute("data-motion")).toBe("pump");
+  });
+
+  it("renders photorealistic 3D anatomy PNG via mediaSrc with 2.5D breathing motion and zero box", () => {
+    const { container, getByText } = render(
+      <AnatomyOverlay
+        view="side"
+        muscles={["thoracic", "chest"] as MuscleId[]}
+        label="흉추 · 대흉근 열기"
+        mediaSrc="anatomy/wall-thoracic-3d.png"
+        theme="warm-wellness"
+        frame={24}
+        fps={30}
+        durationInFrames={90}
+      />
+    );
+    const mediaEl = container.querySelector('[data-testid="anatomy-3d-media"]');
+    expect(mediaEl).not.toBeNull();
+    expect(mediaEl?.getAttribute("data-media-kind")).toBe("image");
+    expect(getByText("흉추 · 대흉근 열기")).toBeTruthy();
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.style.border).toBe("");
+    expect(root.style.backgroundColor).toBe("");
   });
 });

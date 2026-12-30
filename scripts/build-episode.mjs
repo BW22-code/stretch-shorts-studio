@@ -122,10 +122,25 @@ export async function buildEpisode(slug, options = {}) {
       bgmRel = stageAsset(absBgm, stagingDir, `bgm${path.extname(absBgm) || ".mp3"}`);
     }
 
+    // Stage optional 3D anatomy media files (PNG cutouts or MP4 animations) per segment
+    const stagedSegments = episode.segments.map((seg, idx) => {
+      if (!seg.anatomy?.mediaSrc) return seg;
+      const src = seg.anatomy.mediaSrc;
+      if (src.startsWith("http://") || src.startsWith("https://")) return seg;
+      const absMedia = resolveSourceFile(src, episodeDir);
+      const ext = path.extname(absMedia) || ".png";
+      const stagedRel = stageAsset(absMedia, stagingDir, `anatomy-${idx}${ext}`);
+      return {
+        ...seg,
+        anatomy: { ...seg.anatomy, mediaSrc: stagedRel },
+      };
+    });
+
     const inputProps = {
       episode: {
         ...episode,
         video: { ...episode.video, clips: stagedClips },
+        segments: stagedSegments,
       },
       timings,
       clipDurationsSec,

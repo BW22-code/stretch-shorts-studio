@@ -18,7 +18,14 @@ Use this skill whenever the user wants to produce a new stretching or mobility Y
      - **Room lighting & vibe:** Bright/warm home or pilates interior → `theme: "warm-wellness"` (default); dark moody gym/studio → `theme: "dark-editorial"`.
      - **Subject position on screen:** Place `arrow` (`x, y`) cleanly next to the moving joint/chest/limb without overlapping the face or colliding with `BreathTimer` (`y ≈ 970, left: 64`) or `AnatomyOverlay` (top-left).
 
-2. **Author `episodes/<slug>/episode.json`**
+2. **Generate pose-matched 3D photorealistic anatomy overlay (RECOMMENDED when `generate_image` is available)**
+   - Using the best peak-stretch sampled frame from `output/_frames/` as `ImagePaths` reference, call `generate_image` to create a cropped upper/core/lower **translucent frosted-glass 3D medical anatomy illustration matching the exact stretching posture**, with ONLY the actively stretching muscles rendered as glowing striated warm terracotta-coral 3D muscle fibers on a **pure solid `#FFFFFF` white background** (zero text, zero borders, zero wall/furniture).
+   - Convert it to a box-free transparent PNG with soft bottom edge fade:
+     `npm run cutout-anatomy -- <generated-image-path> episodes/<slug>/anatomy-3d.png`
+   - Reference `"mediaSrc": "anatomy-3d.png"` inside the segment's `anatomy` object (supports both transparent 3D `.png` images with automatic 2.5D breathing/glow motion AND 3D `.mp4` animation clips from Veo/Kling/Runway, with `"layout": "floating"` default or `"layout": "top-inset"` for close-up spine/disc relief clips).
+   - If image generation is unavailable, omit `mediaSrc` to fall back cleanly to the built-in 2.3× zoomed kinetic SVG silhouettes.
+
+3. **Author `episodes/<slug>/episode.json`**
    - Choose a clean lowercase hyphenated `<slug>` (e.g. `wall-chest-open`, `ankle-pumping`, `cobra-child-pose`).
    - Follow the high-retention 6-segment structure from `AGENTS.md`:
      - `hook` (`introHook` headline with `\n` line break + short `subline`)

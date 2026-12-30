@@ -369,4 +369,33 @@ describe("media & voice timing pipeline", () => {
       expect(fs.statSync(f.file).size).toBeGreaterThan(1000);
     }
   });
+
+  it("removes white background into a transparent RGBA PNG via scripts/cutout-anatomy.py", () => {
+    const srcImg = path.join(tmpRoot, "white-bg.png");
+    const outImg = path.join(tmpRoot, "cutout.png");
+    // Create a 100x100 pure white PNG with a red circle in the center
+    execFileSync(
+      "python3",
+      [
+        "-c",
+        `from PIL import Image, ImageDraw; im=Image.new("RGB",(100,100),(255,255,255)); ImageDraw.Draw(im).ellipse((25,25,75,75),fill=(220,80,70)); im.save("${srcImg}")`,
+      ],
+      { stdio: "pipe" }
+    );
+    execFileSync("python3", [path.resolve("scripts/cutout-anatomy.py"), srcImg, outImg], {
+      stdio: "pipe",
+    });
+    expect(fs.existsSync(outImg)).toBe(true);
+    const cornerAlpha = execFileSync(
+      "python3",
+      [
+        "-c",
+        `from PIL import Image; im=Image.open("${outImg}").convert("RGBA"); print(im.getpixel((0,0))[3], im.getpixel((im.width//2, im.height//2))[3])`,
+      ],
+      { encoding: "utf8" }
+    ).trim();
+    const [edgeA, centerA] = cornerAlpha.split(" ").map(Number);
+    expect(edgeA).toBe(0);
+    expect(centerA).toBeGreaterThan(200);
+  });
 });

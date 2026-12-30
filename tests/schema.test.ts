@@ -199,4 +199,29 @@ describe("EpisodeSchema", () => {
     expect(parsed.segments[0].anatomy?.zoom).toBe("auto");
     expect(parsed.segments[0].anatomy?.motion).toBe("auto");
   });
+
+  it("accepts 3D anatomy mediaSrc (PNG image or MP4 video) with layout and mediaKind defaults", () => {
+    const parsed = EpisodeSchema.parse({
+      slug: "anatomy-3d",
+      title: "벽 흉추 열기",
+      repBadge: "3초 유지 × 8회",
+      audio: { mode: "tts" },
+      video: { clips: [{ src: "a.mp4" }] },
+      segments: [
+        {
+          id: "s1",
+          text: "굳은 **흉추와 가슴**을 열어주세요",
+          anatomy: {
+            view: "side",
+            muscles: ["thoracic", "chest"],
+            label: "흉추 · 대흉근",
+            mediaSrc: "anatomy/wall-thoracic-3d.png",
+          },
+        },
+      ],
+    });
+    expect(parsed.segments[0].anatomy?.mediaSrc).toBe("anatomy/wall-thoracic-3d.png");
+    expect(parsed.segments[0].anatomy?.mediaKind).toBe("auto");
+    expect(parsed.segments[0].anatomy?.layout).toBe("floating");
+  });
 });

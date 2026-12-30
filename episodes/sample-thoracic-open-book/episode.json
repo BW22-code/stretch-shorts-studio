@@ -62,7 +62,8 @@
         "muscles": ["thoracic", "chest"],
         "label": "흉추 · 가슴 열기",
         "position": "top-left",
-        "accent": "coral"
+        "accent": "coral",
+        "mediaSrc": "anatomy/wall-thoracic-3d.png"
       },
       "arrow": {
         "direction": "arc-right",

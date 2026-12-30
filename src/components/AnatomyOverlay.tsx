@@ -1,4 +1,5 @@
 import React from "react";
+import { Img, OffthreadVideo, staticFile } from "remotion";
 import {
   MUSCLE_VIEW_COVERAGE,
   type AnatomyMotion,
@@ -6,7 +7,7 @@ import {
   type AnatomyZoom,
   type MuscleId,
 } from "../schema/episode";
-import { getTheme, SAFE_ZONE, TYPOGRAPHY, type ThemeName } from "../theme/tokens";
+import { getTheme, SAFE_ZONE, TYPOGRAPHY, VIDEO_WIDTH, type ThemeName } from "../theme/tokens";
 import { FRONT_MUSCLE_ANCHORS, SilhouetteFront } from "./anatomy/SilhouetteFront";
 import { BACK_MUSCLE_ANCHORS, SilhouetteBack } from "./anatomy/SilhouetteBack";
 import { SIDE_MUSCLE_ANCHORS, SilhouetteSide } from "./anatomy/SilhouetteSide";
@@ -49,7 +50,6 @@ export function resolveAnatomyZoom(
   if (hasUpper && !hasCore && !hasLower) return "upper";
   if (hasCore && !hasUpper && !hasLower) return "core";
   if (hasLower && !hasUpper && !hasCore) return "lower";
-  // Adjacent upper+core or core+lower still prefer tightest primary group
   if (hasUpper && hasCore && !hasLower) return "upper";
   if (hasCore && hasLower && !hasUpper) return "core";
   return "full";
@@ -68,6 +68,18 @@ export function resolveAnatomyMotion(
   return "elongate";
 }
 
+function resolveMediaKind(
+  mediaSrc: string,
+  requested: "auto" | "image" | "video" = "auto"
+): "image" | "video" {
+  if (requested !== "auto") return requested;
+  const lower = mediaSrc.toLowerCase();
+  if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
+    return "video";
+  }
+  return "image";
+}
+
 export interface AnatomyOverlayProps {
   view: AnatomyView;
   muscles: MuscleId[];
@@ -76,6 +88,9 @@ export interface AnatomyOverlayProps {
   accent?: "coral" | "mint";
   zoom?: AnatomyZoom;
   motion?: AnatomyMotion;
+  mediaSrc?: string;
+  mediaKind?: "auto" | "image" | "video";
+  layout?: "floating" | "top-inset";
   theme?: ThemeName;
   frame: number;
   fps: number;
@@ -97,7 +112,6 @@ const KineticMotionVectors: React.FC<{
   const waveOpacity = 0.42 + phase * 0.55;
 
   if (motion === "open") {
-    // Outward bilateral chest/thoracic expansion arcs + gentle spread arrows
     return (
       <g data-testid="kinetic-muscle-motion" data-motion="open" opacity={waveOpacity}>
         <path
@@ -133,7 +147,6 @@ const KineticMotionVectors: React.FC<{
   }
 
   if (motion === "pump") {
-    // Rhythmic upward circulation / muscle-pump wave chevrons
     const rise = phase * 12;
     return (
       <g data-testid="kinetic-muscle-motion" data-motion="pump" opacity={waveOpacity}>
@@ -159,7 +172,6 @@ const KineticMotionVectors: React.FC<{
   }
 
   if (motion === "rotate") {
-    // Curved rotational arc around spine/pelvis
     return (
       <g data-testid="kinetic-muscle-motion" data-motion="rotate" opacity={waveOpacity}>
         <path
@@ -181,7 +193,6 @@ const KineticMotionVectors: React.FC<{
     );
   }
 
-  // Default "elongate": bidirectional vertical stretching chevrons
   return (
     <g data-testid="kinetic-muscle-motion" data-motion="elongate" opacity={waveOpacity}>
       <path
@@ -210,6 +221,9 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
   accent = "coral",
   zoom = "auto",
   motion = "auto",
+  mediaSrc,
+  mediaKind = "auto",
+  layout = "floating",
   theme = "warm-wellness",
   frame,
   fps,
@@ -229,9 +243,217 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
   const pulseOpacity = 0.58 + 0.34 * stretchPhase;
   const accentColor = accent === "mint" ? palette.accentPrimary : palette.accentWarm;
   const accentGlow = accent === "mint" ? palette.accentPrimaryGlow : palette.accentWarmGlow;
-
-  const zoomRegion = resolveAnatomyZoom(muscles, zoom);
   const resolvedMotion = resolveAnatomyMotion(muscles, motion);
+  const top = position === "mid-left" ? 390 : SAFE_ZONE.anatomyTop;
+
+  // Mode 1: Photorealistic 3D Anatomy PNG cutout or 3D Animation MP4 clip
+  if (mediaSrc) {
+    const kind = resolveMediaKind(mediaSrc, mediaKind);
+    const resolvedUrl =
+      mediaSrc.startsWith("http://") || mediaSrc.startsWith("https://")
+        ? mediaSrc
+        : staticFile(mediaSrc);
+
+    // 2.5D rhythmic muscle expansion + subtle warm saturation glow wave
+    const breatheScale = 1 + stretchPhase * 0.042;
+    const glowBrightness = 1 + stretchPhase * 0.06;
+    const glowSaturate = 1 + stretchPhase * 0.22;
+
+    if (layout === "top-inset") {
+      // Softly feathered top close-up strip (upgraded zero-hard-edge version of split-screen spine/disc animations)
+      const insetH = 440;
+      return (
+        <div
+          data-testid="anatomy-overlay"
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: VIDEO_WIDTH,
+            height: insetH,
+            opacity,
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            data-testid="anatomy-3d-media"
+            data-media-kind={kind}
+            style={{
+              width: "100%",
+              height: "100%",
+              WebkitMaskImage: "linear-gradient(180deg, black 68%, transparent 100%)",
+              maskImage: "linear-gradient(180deg, black 68%, transparent 100%)",
+              overflow: "hidden",
+            }}
+          >
+            {kind === "video" ? (
+              <OffthreadVideo
+                src={resolvedUrl}
+                muted
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              <Img
+                src={resolvedUrl}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  transform: `scale(${breatheScale.toFixed(4)})`,
+                  filter: `brightness(${glowBrightness.toFixed(3)}) saturate(${glowSaturate.toFixed(3)})`,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Default "floating": Zero-box transparent 3D anatomy cutout floating organically in upper-left
+    const mediaW = 360;
+    const mediaH = 420;
+    return (
+      <div
+        data-testid="anatomy-overlay"
+        style={{
+          position: "absolute",
+          left: SAFE_ZONE.anatomyLeft - 8,
+          top: top - 12,
+          width: 620,
+          height: mediaH,
+          opacity,
+          transform: `translate3d(${translateX}px, 0, 0)`,
+          pointerEvents: "none",
+        }}
+      >
+        {/* Fully feathered warm/dark halo behind 3D sculpture (zero box) */}
+        <div
+          style={{
+            position: "absolute",
+            left: -24,
+            top: -16,
+            width: mediaW + 54,
+            height: mediaH + 20,
+            background: palette.anatomyHalo,
+          }}
+        />
+
+        {/* 3D Anatomy Image or Video with 2.5D breathing muscle motion */}
+        <div
+          data-testid="anatomy-3d-media"
+          data-media-kind={kind}
+          style={{
+            position: "relative",
+            width: mediaW,
+            height: mediaH,
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "center",
+            WebkitMaskImage:
+              kind === "video"
+                ? "radial-gradient(ellipse 46% 46% at 50% 48%, black 60%, transparent 100%)"
+                : undefined,
+            maskImage:
+              kind === "video"
+                ? "radial-gradient(ellipse 46% 46% at 50% 48%, black 60%, transparent 100%)"
+                : undefined,
+          }}
+        >
+          {kind === "video" ? (
+            <OffthreadVideo
+              src={resolvedUrl}
+              muted
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                filter: "drop-shadow(0 10px 24px rgba(42, 32, 22, 0.18))",
+              }}
+            />
+          ) : (
+            <Img
+              src={resolvedUrl}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+                transformOrigin: "50% 45%",
+                transform: `scale(${breatheScale.toFixed(4)})`,
+                filter: `brightness(${glowBrightness.toFixed(3)}) saturate(${glowSaturate.toFixed(3)}) drop-shadow(0 10px 22px rgba(42, 32, 22, 0.16))`,
+              }}
+            />
+          )}
+
+          {/* Hairline callout dot + floating Korean muscle label */}
+          <svg
+            width={mediaW + 140}
+            height={mediaH}
+            viewBox={`0 0 ${mediaW + 140} ${mediaH}`}
+            style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}
+          >
+            <circle cx={mediaW * 0.62} cy={mediaH * 0.48} r="5" fill={accentColor} />
+            <circle
+              cx={mediaW * 0.62}
+              cy={mediaH * 0.48}
+              r={9 + stretchPhase * 5}
+              fill={accentGlow}
+              opacity={0.55}
+            />
+            <polyline
+              points={`${mediaW * 0.62 + 8},${mediaH * 0.48} ${mediaW + 4},${mediaH * 0.48 - 14} ${mediaW + 28},${mediaH * 0.48 - 14}`}
+              fill="none"
+              stroke={palette.anatomyCalloutStroke}
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+
+          <div
+            style={{
+              position: "absolute",
+              left: mediaW + 36,
+              top: mediaH * 0.48 - 50,
+              width: 240,
+              fontFamily: TYPOGRAPHY.fontFamily,
+              textShadow: palette.anatomyLabelShadow,
+            }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 19,
+                fontWeight: 600,
+                letterSpacing: "-0.01em",
+                color: accentColor,
+                marginBottom: 4,
+              }}
+            >
+              <span>자극 부위</span>
+              <span style={{ opacity: 0.45 }}>·</span>
+              <span style={{ fontWeight: 500 }}>{MOTION_BADGE_LABELS[resolvedMotion]}</span>
+            </div>
+            <div
+              style={{
+                fontSize: TYPOGRAPHY.labelSize,
+                fontWeight: 700,
+                color: palette.anatomyLabelColor,
+                lineHeight: 1.24,
+                wordBreak: "keep-all",
+              }}
+            >
+              {label}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Mode 2 (Fallback): 2.3x Zoomed Translucent SVG Silhouette with Kinetic Stretch Vectors
+  const zoomRegion = resolveAnatomyZoom(muscles, zoom);
   const box = ZOOM_VIEWBOXES[zoomRegion];
   const viewBoxStr = `${box.x} ${box.y} ${box.w} ${box.h}`;
 
@@ -242,7 +464,6 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
         ? BACK_MUSCLE_ANCHORS
         : SIDE_MUSCLE_ANCHORS;
 
-  // Compute centroid of active muscles so kinetic vectors & callout center on the exact active zone
   const activeAnchors = muscles
     .map((m) => anchorMap[m])
     .filter((a): a is { x: number; y: number } => Boolean(a));
@@ -254,11 +475,8 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
         }
       : { x: 110, y: 120 };
 
-  // Project SVG anchor into display pixels for the hairline callout
   const anchorPxX = Math.round(((primaryAnchor.x - box.x) / box.w) * box.displayW);
   const anchorPxY = Math.round(((primaryAnchor.y - box.y) / box.h) * box.displayH);
-
-  const top = position === "mid-left" ? 390 : SAFE_ZONE.anatomyTop;
 
   const SilhouetteComponent =
     view === "front"
@@ -281,7 +499,6 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
         pointerEvents: "none",
       }}
     >
-      {/* Fully feathered organic halo (zero rectangular edge or box border) */}
       <div
         style={{
           position: "absolute",
@@ -293,7 +510,6 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
         }}
       />
 
-      {/* Zoomed Translucent Anatomical SVG with Kinetic Muscle Motion */}
       <div style={{ position: "relative", width: box.displayW, height: box.displayH }}>
         <SilhouetteComponent
           activeMuscles={muscles}
@@ -315,7 +531,6 @@ export const AnatomyOverlay: React.FC<AnatomyOverlayProps> = ({
           />
         </SilhouetteComponent>
 
-        {/* Hairline callout connector & soft floating Korean label (zero box) */}
         <svg
           width={box.displayW + 120}
           height={box.displayH}

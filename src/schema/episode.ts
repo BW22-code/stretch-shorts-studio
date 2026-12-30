@@ -51,6 +51,9 @@ export const AnatomyDirectiveSchema = z
     accent: z.enum(["coral", "mint"]).default("coral"),
     zoom: AnatomyZoomSchema.default("auto"),
     motion: AnatomyMotionSchema.default("auto"),
+    mediaSrc: z.string().min(1).optional(),
+    mediaKind: z.enum(["auto", "image", "video"]).default("auto"),
+    layout: z.enum(["floating", "top-inset"]).default("floating"),
   })
   .superRefine((anatomy, ctx) => {
     for (let i = 0; i < anatomy.muscles.length; i++) {
