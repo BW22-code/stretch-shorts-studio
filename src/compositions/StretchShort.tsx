@@ -118,8 +118,10 @@ export const StretchShort: React.FC<StretchShortProps> = ({
     }
   }
 
+  const theme = episode.theme ?? "warm-wellness";
+
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0F172A", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: theme === "warm-wellness" ? "#F4EFE8" : "#0F172A", overflow: "hidden" }}>
       <style>{FONT_CSS}</style>
 
       {/* 1. Background stretching footage + automatic scene transitions & scrim */}
@@ -129,13 +131,15 @@ export const StretchShort: React.FC<StretchShortProps> = ({
         segments={episode.segments}
         timings={timings}
         transition={episode.video.transition}
+        theme={theme}
       />
 
-      {/* 2. Top progress bar & minimal frosted routine badge */}
+      {/* 2. Top progress bar & soft frosted routine pill */}
       <HeaderBadge
         title={episode.title}
         repBadge={episode.repBadge}
         progress={overallProgress}
+        theme={theme}
       />
 
       {/* 3. Opening editorial hook */}
@@ -145,10 +149,11 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           subline={active.segment.introHook.subline}
           localMs={active.localMs}
           durationMs={segDurationMs}
+          theme={theme}
         />
       ) : null}
 
-      {/* 4. Box-free translucent SVG muscle anatomy overlay */}
+      {/* 4. Zoomed box-free translucent SVG kinetic muscle anatomy overlay */}
       {active?.segment.anatomy ? (
         <AnatomyOverlay
           view={active.segment.anatomy.view}
@@ -156,6 +161,9 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           label={active.segment.anatomy.label}
           position={active.segment.anatomy.position}
           accent={active.segment.anatomy.accent}
+          zoom={active.segment.anatomy.zoom}
+          motion={active.segment.anatomy.motion}
+          theme={theme}
           frame={segLocalFrame}
           fps={fps}
           durationInFrames={segDurationFrames}
@@ -170,6 +178,7 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           y={active.segment.arrow.y}
           label={active.segment.arrow.label}
           localMs={active.localMs}
+          theme={theme}
         />
       ) : null}
 
@@ -180,6 +189,7 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           label={active.segment.breathTimer.label}
           durationMs={active.segment.breathTimer.durationMs}
           elapsedMs={breathElapsedMs}
+          theme={theme}
         />
       ) : null}
 
@@ -189,6 +199,7 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           type={active.segment.postureCue.type}
           text={active.segment.postureCue.text}
           localMs={active.localMs}
+          theme={theme}
         />
       ) : null}
 
@@ -199,6 +210,7 @@ export const StretchShort: React.FC<StretchShortProps> = ({
           localMs={activeBeat.localMs}
           beatDurationMs={activeBeat.beatDurationMs}
           accent={active?.segment.postureCue?.type === "dont" ? "coral" : "mint"}
+          theme={theme}
         />
       ) : null}
 

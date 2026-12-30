@@ -32,8 +32,14 @@ Based on top Korean stretching Shorts analysis, favor **one signature dynamic mo
 - **Back (`view: "back"`):** `neck`, `trapezius`, `shoulders`, `thoracic`, `lumbar`, `glutes`, `hamstrings`, `calves`, `ankles_arch`
 - **Side (`view: "side"`):** `neck`, `shoulders`, `chest`, `thoracic`, `lumbar`, `glutes`, `hip_flexors`, `quads`, `hamstrings`, `calves`, `ankles_arch`
 
+## Theme & Zoomed Kinetic Anatomy (Defaults)
+- `theme`: defaults to `"warm-wellness"` (soft frosted ivory pills, warm charcoal ink, terracotta/sage organic accents — designed for bright home/pilates interiors). Set `"dark-editorial"` for moody dark gym footage.
+- `anatomy.zoom`: defaults to `"auto"`, automatically zooming the SVG viewBox ~2.3× onto the active region (`"upper"`, `"core"`, or `"lower"`) with soft feathered edge fade instead of a tiny full-body figure.
+- `anatomy.motion`: defaults to `"auto"` (`"open"`, `"elongate"`, `"pump"`, `"rotate"`), rendering animated muscle fiber expansion and directional stretch vectors inside the zoomed anatomy.
+
 ## Available Commands
 - Inspect raw clip: `npm run inspect -- input/<clip>.mp4`
+- Sample 5 frames for visual movement & muscle detection: `npm run sample-frames -- input/<clip>.mp4 output/_frames 5`
 - Build & render episode: `npm run build-episode -- <slug>`
 - Force TTS regeneration after script edits: `npm run build-episode -- <slug> -- --force-tts`
 - Fast QA keyframe stills only (skip MP4 encode): `npm run build-episode -- <slug> -- --qa-only`

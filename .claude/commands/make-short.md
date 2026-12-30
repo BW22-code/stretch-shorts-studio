@@ -1,35 +1,30 @@
 ---
-description: Turn a raw stretching video in input/ into a finished 1080x1920 Korean YouTube Short with TTS, box-free muscle overlays, timers, and safe-zone subtitles.
+description: Turn a raw stretching video in input/ into a finished 1080x1920 Korean YouTube Short / Instagram Reel with visual movement analysis, 2.3x zoomed kinetic muscle animations, warm wellness styling, TTS, and safe-zone subtitles.
 argument-hint: <input/video.mp4> <stretching topic or routine description>
 ---
 
-Follow this exact workflow to produce a high-quality Korean stretching YouTube Short from `$ARGUMENTS`:
+Follow this exact workflow to produce a high-quality Korean stretching YouTube Short / Instagram Reel from `$ARGUMENTS`:
 
-1. **Inspect the input footage**
+1. **Inspect & visually analyze the input footage (MANDATORY)**
    - Identify the video path from `$ARGUMENTS` (or check `input/` if omitted).
    - Run `npm run inspect -- <video-path>` to read resolution, fps, duration, and rotation.
+   - **Run `npm run sample-frames -- <video-path> output/_frames 5`** and visually inspect the 5 extracted JPEG frames!
+   - From the real video frames, automatically determine:
+     - Which muscles are actively lengthening/working (`thoracic`, `chest`, `shoulders`, `lumbar`, `hip_flexors`, `calves`, etc.)
+     - Which kinetic muscle animation fits best (`motion: "open" | "elongate" | "pump" | "rotate"`, with `zoom: "auto"` for 2.3× upper/core/lower close-up)
+     - Which lighting theme fits the room (`theme: "warm-wellness"` default for bright/cozy home interiors, or `"dark-editorial"` for dark gyms)
+     - Exact `(x, y)` coordinates for `arrow` so it complements the person's movement without covering their face or colliding with `BreathTimer`.
 
 2. **Design the episode (`episodes/<slug>/episode.json`)**
-   - Pick a clean lowercase hyphenated `<slug>` (e.g. `ankle-pumping`, `cobra-child-pose`, `upper-limb-wave`).
-   - Follow the 6-segment high-retention structure in `CLAUDE.md`:
-     - `hook` (`introHook` headline with `\n` line break + subline)
-     - `anatomy` (box-free translucent silhouette with 1–2 accurate `MuscleId`s and short Korean `label`)
-     - `setup` (clear starting position)
-     - `action` / `breath-hold` (`arrow` + `breathTimer` with matching `pauseAfterMs`)
-     - `caution` (`postureCue` with `type: "dont"`)
-     - `outro` (clear rep/set takeaway with `postureCue` `type: "do"`)
+   - Pick a clean lowercase hyphenated `<slug>` (e.g. `wall-chest-open`, `ankle-pumping`, `cobra-child-pose`).
+   - Follow the 6-segment high-retention structure in `CLAUDE.md`.
    - Keep each segment's Korean narration concise (~16–28 chars) with 1 `**keyword**` highlight so subtitles sit cleanly in 1–2 balanced lines.
-   - Reference the raw video in `video.clips` (`muted: true`, `loop: true`, optional `trimStartSec`/`trimEndSec`/`playbackRate`).
    - Reference `episodes/sample-thoracic-open-book/episode.json` for exact schema structure.
 
 3. **Generate TTS & QA preview frames first**
    - Run `npm run build-episode -- <slug> -- --force-tts --qa-only`.
-   - Open and visually inspect every PNG in `output/<slug>-qa/`.
-   - Check:
-     - Are Korean subtitles cleanly wrapped (no awkward orphan words)?
-     - Are all overlays strictly clear of YouTube Shorts' bottom and right UI zones?
-     - Does the box-free anatomy silhouette highlight the exact target muscles with a readable single-line label?
-   - If any adjustment improves visual craft, edit `episodes/<slug>/episode.json` and re-run `--qa-only` (add `--force-tts` only if narration text or pauses changed).
+   - Visually inspect every PNG in `output/<slug>-qa/` for warm contrast, zoomed anatomy clarity, non-overlapping placement, and safe-zone compliance.
+   - Refine `episodes/<slug>/episode.json` and re-run `--qa-only` if needed.
 
 4. **Render the final MP4 and verify**
    - Run `npm run build-episode -- <slug>`.

@@ -1,5 +1,5 @@
 import React from "react";
-import { COLORS, TYPOGRAPHY } from "../theme/tokens";
+import { getTheme, TYPOGRAPHY, type ThemeName } from "../theme/tokens";
 
 export type ArrowDirection = "up" | "down" | "arc-left" | "arc-right" | "back-and-forth";
 
@@ -9,6 +9,7 @@ export interface DirectionArrowProps {
   y: number;
   label?: string;
   localMs: number;
+  theme?: ThemeName;
 }
 
 const PATHS: Record<ArrowDirection, { d: string; head: string }> = {
@@ -40,12 +41,14 @@ export const DirectionArrow: React.FC<DirectionArrowProps> = ({
   y,
   label,
   localMs,
+  theme = "warm-wellness",
 }) => {
-  const drawProgress = Math.max(0, Math.min(1, localMs / 450));
+  const palette = getTheme(theme);
+  const drawProgress = Math.max(0, Math.min(1, localMs / 460));
   const eased = 1 - Math.pow(1 - drawProgress, 3);
-  const pulse = 0.78 + 0.22 * Math.sin((localMs / 1000) * Math.PI * 2.2);
-  const pathLength = 180;
+  const pulse = 0.8 + 0.2 * Math.sin((localMs / 1000) * Math.PI * 2);
   const spec = PATHS[direction];
+  const strokeColor = theme === "warm-wellness" ? palette.accentWarm : palette.accentPrimary;
 
   return (
     <div
@@ -65,7 +68,7 @@ export const DirectionArrow: React.FC<DirectionArrowProps> = ({
       <svg width="140" height="140" viewBox="0 0 140 140" fill="none">
         <defs>
           <filter id="arrow-glow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -74,32 +77,37 @@ export const DirectionArrow: React.FC<DirectionArrowProps> = ({
         </defs>
         <path
           d={spec.d}
-          stroke={COLORS.accentMint}
+          pathLength={1}
+          stroke={strokeColor}
           strokeWidth="4.5"
           strokeLinecap="round"
-          strokeDasharray={pathLength}
-          strokeDashoffset={pathLength * (1 - eased)}
+          strokeDasharray={1}
+          strokeDashoffset={1 - eased}
           filter="url(#arrow-glow)"
         />
         <path
           d={spec.head}
-          stroke={COLORS.accentMint}
+          stroke={strokeColor}
           strokeWidth="4.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          opacity={eased > 0.65 ? (eased - 0.65) / 0.35 : 0}
+          opacity={eased > 0.6 ? (eased - 0.6) / 0.4 : 0}
           filter="url(#arrow-glow)"
         />
       </svg>
       {label ? (
         <span
           style={{
-            marginTop: -12,
+            marginTop: -10,
+            padding: "5px 14px",
+            borderRadius: 999,
+            backgroundColor: palette.glassBg,
+            border: `1px solid ${palette.glassBorder}`,
+            boxShadow: palette.glassShadow,
             fontFamily: TYPOGRAPHY.fontFamily,
-            fontSize: 26,
+            fontSize: 23,
             fontWeight: 600,
-            color: COLORS.textPrimary,
-            textShadow: "0 2px 12px rgba(0, 0, 0, 0.85)",
+            color: palette.glassText,
             whiteSpace: "nowrap",
           }}
         >

@@ -1,11 +1,12 @@
 import React from "react";
-import { COLORS, SAFE_ZONE, TYPOGRAPHY } from "../theme/tokens";
+import { getTheme, SAFE_ZONE, TYPOGRAPHY, type ThemeName } from "../theme/tokens";
 
 export interface IntroHookProps {
   headline: string;
   subline?: string;
   localMs: number;
   durationMs: number;
+  theme?: ThemeName;
 }
 
 function clamp(v: number, min: number, max: number) {
@@ -17,19 +18,21 @@ export const IntroHook: React.FC<IntroHookProps> = ({
   subline,
   localMs,
   durationMs,
+  theme = "warm-wellness",
 }) => {
-  const enter = clamp(localMs / 320, 0, 1);
-  const exit = clamp((durationMs - localMs) / 280, 0, 1);
+  const palette = getTheme(theme);
+  const enter = clamp(localMs / 360, 0, 1);
+  const exit = clamp((durationMs - localMs) / 300, 0, 1);
   const easedEnter = 1 - Math.pow(1 - enter, 3);
   const opacity = Math.min(easedEnter, exit);
-  const translateY = (1 - easedEnter) * 26;
+  const translateY = (1 - easedEnter) * 22;
 
   return (
     <div
       style={{
         position: "absolute",
         left: SAFE_ZONE.left,
-        top: 640,
+        top: 630,
         width: SAFE_ZONE.subtitleMaxWidth,
         opacity,
         transform: `translate3d(0, ${translateY}px, 0)`,
@@ -39,22 +42,22 @@ export const IntroHook: React.FC<IntroHookProps> = ({
     >
       <div
         style={{
-          width: 48,
+          width: 44,
           height: 4,
           borderRadius: 999,
-          backgroundColor: COLORS.accentMint,
-          marginBottom: 20,
-          boxShadow: `0 0 16px ${COLORS.accentMintGlow}`,
+          background: `linear-gradient(90deg, ${palette.accentWarm}, ${palette.accentPrimary})`,
+          marginBottom: 18,
+          boxShadow: `0 2px 12px ${palette.accentWarmGlow}`,
         }}
       />
       <div
         style={{
           fontSize: TYPOGRAPHY.hookSize,
           fontWeight: 700,
-          lineHeight: 1.24,
+          lineHeight: 1.26,
           letterSpacing: "-0.025em",
-          color: COLORS.textPrimary,
-          textShadow: "0 6px 28px rgba(0, 0, 0, 0.72)",
+          color: palette.textPrimary,
+          textShadow: palette.textShadow,
           wordBreak: "keep-all",
           whiteSpace: "pre-line",
         }}
@@ -64,12 +67,12 @@ export const IntroHook: React.FC<IntroHookProps> = ({
       {subline ? (
         <div
           style={{
-            marginTop: 16,
-            fontSize: 34,
+            marginTop: 14,
+            fontSize: 33,
             fontWeight: 500,
-            color: COLORS.textSecondary,
+            color: palette.textSecondary,
             letterSpacing: "-0.015em",
-            textShadow: "0 4px 18px rgba(0, 0, 0, 0.72)",
+            textShadow: palette.textShadow,
           }}
         >
           {subline}

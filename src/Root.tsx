@@ -8,6 +8,7 @@ const DEFAULT_PROPS: StretchShortProps = {
     slug: "sample-thoracic-open-book",
     title: "흉추 회전 스트레칭",
     repBadge: "8~10회 × 2세트",
+    theme: "warm-wellness",
     audio: { mode: "tts", voice: "ko-KR-SunHiNeural", rate: "+0%", pitch: "+0Hz" },
     video: {
       clips: [

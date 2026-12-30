@@ -1,17 +1,31 @@
 import React from "react";
-import { COLORS, SAFE_ZONE, TYPOGRAPHY } from "../theme/tokens";
+import { getTheme, SAFE_ZONE, TYPOGRAPHY, type ThemeName } from "../theme/tokens";
 
 export interface PostureCueProps {
   type: "do" | "dont";
   text: string;
   localMs: number;
+  theme?: ThemeName;
 }
 
-export const PostureCue: React.FC<PostureCueProps> = ({ type, text, localMs }) => {
-  const enter = Math.max(0, Math.min(1, localMs / 220));
+export const PostureCue: React.FC<PostureCueProps> = ({
+  type,
+  text,
+  localMs,
+  theme = "warm-wellness",
+}) => {
+  const palette = getTheme(theme);
+  const enter = Math.max(0, Math.min(1, localMs / 240));
   const eased = 1 - Math.pow(1 - enter, 3);
   const isDo = type === "do";
-  const accent = isDo ? COLORS.accentMint : COLORS.accentCoral;
+  const accent = isDo ? palette.accentPrimary : palette.accentWarm;
+  const badgeBg = isDo
+    ? theme === "warm-wellness"
+      ? "rgba(63, 150, 116, 0.16)"
+      : "rgba(52, 211, 153, 0.2)"
+    : theme === "warm-wellness"
+      ? "rgba(226, 106, 84, 0.16)"
+      : "rgba(251, 113, 133, 0.22)";
 
   return (
     <div
@@ -23,16 +37,16 @@ export const PostureCue: React.FC<PostureCueProps> = ({ type, text, localMs }) =
         maxWidth: SAFE_ZONE.subtitleMaxWidth,
         display: "inline-flex",
         alignItems: "center",
-        gap: 14,
-        padding: "12px 24px 12px 16px",
+        gap: 13,
+        padding: "11px 24px 11px 15px",
         borderRadius: 999,
-        backgroundColor: COLORS.glassBg,
-        backdropFilter: "blur(14px)",
-        border: `1px solid ${isDo ? "rgba(52, 211, 153, 0.36)" : "rgba(251, 113, 133, 0.42)"}`,
+        backgroundColor: palette.glassBg,
+        backdropFilter: "blur(16px)",
+        border: `1px solid ${palette.glassBorder}`,
         opacity: eased,
-        transform: `translate3d(0, ${(1 - eased) * 14}px, 0)`,
+        transform: `translate3d(0, ${(1 - eased) * 12}px, 0)`,
         fontFamily: TYPOGRAPHY.fontFamily,
-        boxShadow: "0 10px 26px rgba(0, 0, 0, 0.3)",
+        boxShadow: palette.glassShadow,
         pointerEvents: "none",
       }}
     >
@@ -41,12 +55,12 @@ export const PostureCue: React.FC<PostureCueProps> = ({ type, text, localMs }) =
           width: 36,
           height: 36,
           borderRadius: "50%",
-          backgroundColor: isDo ? "rgba(52, 211, 153, 0.2)" : "rgba(251, 113, 133, 0.22)",
+          backgroundColor: badgeBg,
           color: accent,
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 22,
+          fontSize: 21,
           fontWeight: 700,
           flexShrink: 0,
         }}
@@ -57,8 +71,9 @@ export const PostureCue: React.FC<PostureCueProps> = ({ type, text, localMs }) =
         style={{
           fontSize: TYPOGRAPHY.cueSize,
           fontWeight: 600,
-          color: COLORS.textPrimary,
+          color: palette.glassText,
           letterSpacing: "-0.015em",
+          wordBreak: "keep-all",
         }}
       >
         {text}

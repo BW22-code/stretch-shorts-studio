@@ -34,6 +34,14 @@ export const MUSCLE_VIEW_COVERAGE: Record<MuscleId, AnatomyView[]> = {
   ankles_arch: ["front", "back", "side"],
 };
 
+export const AnatomyZoomSchema = z.enum(["auto", "upper", "core", "lower", "full"]);
+export type AnatomyZoom = z.infer<typeof AnatomyZoomSchema>;
+
+export const AnatomyMotionSchema = z.enum(["auto", "open", "elongate", "pump", "rotate"]);
+export type AnatomyMotion = z.infer<typeof AnatomyMotionSchema>;
+
+export const ThemeNameSchema = z.enum(["warm-wellness", "dark-editorial"]);
+
 export const AnatomyDirectiveSchema = z
   .object({
     view: z.enum(["front", "back", "side"]),
@@ -41,6 +49,8 @@ export const AnatomyDirectiveSchema = z
     label: z.string().min(1),
     position: z.enum(["top-left", "mid-left"]).default("top-left"),
     accent: z.enum(["coral", "mint"]).default("coral"),
+    zoom: AnatomyZoomSchema.default("auto"),
+    motion: AnatomyMotionSchema.default("auto"),
   })
   .superRefine((anatomy, ctx) => {
     for (let i = 0; i < anatomy.muscles.length; i++) {
@@ -145,6 +155,7 @@ export const EpisodeSchema = z
       .regex(/^[a-z0-9-]+$/, "slug must be lowercase alphanumeric with hyphens"),
     title: z.string().min(1),
     repBadge: z.string().min(1),
+    theme: ThemeNameSchema.default("warm-wellness"),
     audio: AudioConfigSchema.default({ mode: "tts" }),
     video: z.object({
       clips: z.array(VideoClipSchema).min(1),

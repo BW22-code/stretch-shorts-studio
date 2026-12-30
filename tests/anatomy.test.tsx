@@ -76,7 +76,59 @@ describe("Box-free SVG Anatomy Library", () => {
     const top = parseFloat(root.style.top);
     const width = parseFloat(root.style.width);
     expect(left).toBeGreaterThanOrEqual(SAFE_ZONE.anatomyLeft);
-    expect(top).toBeGreaterThanOrEqual(260);
+    expect(top).toBeGreaterThanOrEqual(240);
     expect(left + width).toBeLessThan(SAFE_ZONE.rightActionEdge);
+  });
+
+  it("automatically zooms SVG viewBox tightly onto upper/core/lower regions and renders kinetic stretch animation", () => {
+    const upper = render(
+      <AnatomyOverlay
+        view="side"
+        muscles={["thoracic", "chest"] as MuscleId[]}
+        label="흉추 · 가슴 열기"
+        zoom="auto"
+        motion="auto"
+        theme="warm-wellness"
+        frame={24}
+        fps={30}
+        durationInFrames={90}
+      />
+    );
+
+    const svg = upper.container.querySelector("svg[data-zoom-region]");
+    expect(svg?.getAttribute("data-zoom-region")).toBe("upper");
+    const viewBox = svg?.getAttribute("viewBox") ?? "";
+    const [, , vbW, vbH] = viewBox.split(" ").map(Number);
+    // Zoomed viewBox must be less than half the full 420 height so upper body renders >2x bigger
+    expect(vbH).toBeLessThan(210);
+    expect(vbW).toBeLessThan(200);
+
+    // Kinetic muscle movement overlay must render animated stretch vector/waves
+    const kinetic = upper.container.querySelector('[data-testid="kinetic-muscle-motion"]');
+    expect(kinetic).not.toBeNull();
+    expect(kinetic?.getAttribute("data-motion")).toBe("open");
+
+    // Soft Korean label instead of stiff uppercase English "TARGET"
+    expect(upper.queryByText("TARGET")).toBeNull();
+    expect(upper.getByText("자극 부위")).toBeTruthy();
+    cleanup();
+
+    const lower = render(
+      <AnatomyOverlay
+        view="back"
+        muscles={["calves", "ankles_arch"] as MuscleId[]}
+        label="종아리 · 발목"
+        zoom="auto"
+        motion="auto"
+        theme="warm-wellness"
+        frame={24}
+        fps={30}
+        durationInFrames={90}
+      />
+    );
+    const lowerSvg = lower.container.querySelector("svg[data-zoom-region]");
+    expect(lowerSvg?.getAttribute("data-zoom-region")).toBe("lower");
+    const lowerKinetic = lower.container.querySelector('[data-testid="kinetic-muscle-motion"]');
+    expect(lowerKinetic?.getAttribute("data-motion")).toBe("pump");
   });
 });

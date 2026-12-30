@@ -14,7 +14,7 @@ import type {
   VideoClipConfig,
   VideoTransitionConfig,
 } from "../schema/episode";
-import { COLORS } from "../theme/tokens";
+import { getTheme, type ThemeName } from "../theme/tokens";
 import { computeClipPlan, type PlannedClipSlice } from "../utils/timeline";
 
 export interface VideoLayerProps {
@@ -23,6 +23,7 @@ export interface VideoLayerProps {
   segments?: SegmentConfig[];
   timings?: EpisodeTimings;
   transition?: VideoTransitionConfig;
+  theme?: ThemeName;
 }
 
 const DEFAULT_TRANSITION: VideoTransitionConfig = {
@@ -109,8 +110,10 @@ export const VideoLayer: React.FC<VideoLayerProps> = ({
   segments,
   timings,
   transition = DEFAULT_TRANSITION,
+  theme = "warm-wellness",
 }) => {
   const { fps, durationInFrames } = useVideoConfig();
+  const palette = getTheme(theme);
   const plan = computeClipPlan(
     clips,
     durationInFrames,
@@ -122,7 +125,7 @@ export const VideoLayer: React.FC<VideoLayerProps> = ({
   );
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0F172A" }}>
+    <AbsoluteFill style={{ backgroundColor: palette.canvasBg }}>
       {plan.map((slice, index) => (
         <Sequence
           key={`${slice.clipIndex}-${slice.fromFrame}-${index}`}
@@ -137,7 +140,7 @@ export const VideoLayer: React.FC<VideoLayerProps> = ({
       <AbsoluteFill
         style={{
           pointerEvents: "none",
-          background: `linear-gradient(180deg, rgba(10, 14, 23, 0.42) 0%, rgba(10, 14, 23, 0) 20%, rgba(10, 14, 23, 0) 56%, ${COLORS.scrimMid} 72%, ${COLORS.scrimBottom} 100%)`,
+          background: `linear-gradient(180deg, ${palette.scrimTop} 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 58%, ${palette.scrimMid} 74%, ${palette.scrimBottom} 100%)`,
         }}
       />
     </AbsoluteFill>

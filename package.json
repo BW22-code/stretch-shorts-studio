@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "inspect": "node scripts/inspect-video.mjs",
+    "sample-frames": "node scripts/sample-frames.mjs",
     "sync-episode": "tsx scripts/sync-episode.mjs",
     "build-episode": "tsx scripts/build-episode.mjs",
     "demo": "tsx scripts/create-demo-footage.mjs && tsx scripts/build-episode.mjs sample-thoracic-open-book"

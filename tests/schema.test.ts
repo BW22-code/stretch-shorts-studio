@@ -179,4 +179,24 @@ describe("EpisodeSchema", () => {
     expect(custom.video.transition.durationFrames).toBe(15);
     expect(custom.video.transition.kenBurns).toBe(false);
   });
+
+  it("defaults episode theme to warm-wellness and anatomy zoom/motion to auto", () => {
+    const parsed = EpisodeSchema.parse({
+      slug: "warm-test",
+      title: "벽 흉추 열기",
+      repBadge: "3초 유지 × 8회",
+      audio: { mode: "tts" },
+      video: { clips: [{ src: "a.mp4" }] },
+      segments: [
+        {
+          id: "s1",
+          text: "굳은 **흉추와 가슴**을 열어주세요",
+          anatomy: { view: "side", muscles: ["thoracic", "chest"], label: "흉추 · 가슴" },
+        },
+      ],
+    });
+    expect(parsed.theme).toBe("warm-wellness");
+    expect(parsed.segments[0].anatomy?.zoom).toBe("auto");
+    expect(parsed.segments[0].anatomy?.motion).toBe("auto");
+  });
 });

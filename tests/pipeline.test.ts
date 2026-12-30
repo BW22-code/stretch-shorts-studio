@@ -5,6 +5,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { inspectVideo, parseProbeMetadata } from "../scripts/inspect-video.mjs";
 import { createDemoFootage } from "../scripts/create-demo-footage.mjs";
+import { sampleFrames } from "../scripts/sample-frames.mjs";
 import { validateAndSyncEpisode } from "../scripts/sync-episode.mjs";
 import { TimingsSchema } from "../src/schema/episode";
 
@@ -355,5 +356,17 @@ describe("media & voice timing pipeline", () => {
     expect(metaFromMatrix.rotation).toBe(270);
     expect(metaFromMatrix.width).toBe(1080);
     expect(metaFromMatrix.height).toBe(1920);
+  });
+
+  it("extracts evenly spaced JPEG preview frames from raw video via sampleFrames", () => {
+    const vidPath = path.join(tmpRoot, "sample-src.mp4");
+    const framesDir = path.join(tmpRoot, "sampled-frames");
+    createDemoFootage(vidPath, 3);
+    const res = sampleFrames(vidPath, framesDir, 3);
+    expect(res.frames).toHaveLength(3);
+    for (const f of res.frames) {
+      expect(fs.existsSync(f.file)).toBe(true);
+      expect(fs.statSync(f.file).size).toBeGreaterThan(1000);
+    }
   });
 });

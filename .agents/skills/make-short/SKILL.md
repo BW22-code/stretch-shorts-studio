@@ -1,25 +1,30 @@
 ---
 name: make-short
-description: Turn a raw stretching video clip into a finished 1080x1920 Korean YouTube Short with automated Edge TTS voiceover, box-free translucent SVG muscle highlights, breathing timers, O/X posture cues, and safe-zone subtitles using Remotion.
+description: Turn a raw stretching video clip into a finished 1080x1920 Korean YouTube Short / Instagram Reel with automated video movement analysis, 2.3x zoomed kinetic muscle animations, warm wellness styling, Edge TTS voiceover, and safe-zone subtitles using Remotion.
 ---
 
 # Make Stretching Short (`make-short`)
 
-Use this skill whenever the user wants to produce a new stretching or mobility YouTube Short from a raw video clip (in `input/`, uploaded to the project, or a demo backdrop).
+Use this skill whenever the user wants to produce a new stretching or mobility YouTube Short / Instagram Reel from a raw video clip (in `input/`, uploaded to the project, or a demo backdrop).
 
 ## Workflow
 
-1. **Inspect the input footage**
+1. **Inspect & visually analyze the input footage (MANDATORY)**
    - Locate the user's video clip in `input/` (or copy an uploaded clip into `input/`).
    - Run `npm run inspect -- <video-path>` to read resolution, fps, duration, and rotation.
+   - **Run `npm run sample-frames -- <video-path> output/_frames 5`** and visually inspect all 5 extracted JPEG frames!
+   - From the actual frames, identify:
+     - **Which body parts & muscles are actively stretching/moving** at each stage (e.g., elbows on wall pressing chest forward → `thoracic`, `chest`, `shoulders`, `motion: "open"`, `zoom: "upper"`).
+     - **Room lighting & vibe:** Bright/warm home or pilates interior → `theme: "warm-wellness"` (default); dark moody gym/studio → `theme: "dark-editorial"`.
+     - **Subject position on screen:** Place `arrow` (`x, y`) cleanly next to the moving joint/chest/limb without overlapping the face or colliding with `BreathTimer` (`y ≈ 970, left: 64`) or `AnatomyOverlay` (top-left).
 
 2. **Author `episodes/<slug>/episode.json`**
-   - Choose a clean lowercase hyphenated `<slug>` (e.g. `ankle-pumping`, `cobra-child-pose`, `upper-limb-wave`).
+   - Choose a clean lowercase hyphenated `<slug>` (e.g. `wall-chest-open`, `ankle-pumping`, `cobra-child-pose`).
    - Follow the high-retention 6-segment structure from `AGENTS.md`:
      - `hook` (`introHook` headline with `\n` line break + short `subline`)
-     - `anatomy` (box-free translucent silhouette with 1–2 valid `(view, muscle)` pairs and concise Korean `label`)
+     - `anatomy` (box-free **regional close-up** silhouette with `zoom: "auto"` [2.3× upper/core/lower close-up], `motion: "open" | "elongate" | "pump" | "rotate"`, 1–2 valid `(view, muscle)` pairs matching the observed movement, and concise Korean `label`)
      - `setup` (clear starting position)
-     - `action` / `breath-hold` (`arrow` + `breathTimer` with matching `pauseAfterMs`)
+     - `action` / `breath-hold` (`arrow` positioned from sampled frames + `breathTimer` with matching `pauseAfterMs`)
      - `caution` (`postureCue` with `type: "dont"`)
      - `outro` (clear rep/set takeaway with `postureCue` `type: "do"`)
    - Keep each segment concise (~16–28 Korean characters) with 1 `**keyword**` highlight so subtitles sit cleanly in 1–2 balanced lines.
@@ -28,12 +33,13 @@ Use this skill whenever the user wants to produce a new stretching or mobility Y
 3. **Generate TTS & QA preview frames first**
    - Run `npm run build-episode -- <slug> -- --force-tts --qa-only`.
    - Visually inspect every PNG in `output/<slug>-qa/`:
-     - Clean Korean wrapping (no 1–2 char orphan lines)
-     - Strict YouTube Shorts safe-zone clearance (right `x <= 890px`, bottom `y <= 1480px`)
-     - Crisp single-line anatomy label with zero rectangular boxes
-   - Refine `episodes/<slug>/episode.json` and re-run `--qa-only` if anything looks cramped (pass `--force-tts` if narration text or pauses changed).
+     - Soft, warm contrast over the actual video background (no muddy shadows or harsh tech boxes)
+     - Zoomed anatomy close-up (`upper`/`core`/`lower`) clearly shows the active moving muscles with kinetic stretch arrows
+     - No overlap between `BreathTimer`/`DirectionArrow` and the person's face or primary moving arm
+     - Clean Korean wrapping (no 1–2 char orphan lines) and strict safe-zone clearance (`x <= 890px`, `y <= 1480px`)
+   - Refine `episodes/<slug>/episode.json` and re-run `--qa-only` if anything looks off (pass `--force-tts` only if narration text or pauses changed).
 
 4. **Render the final MP4 and verify**
    - Run `npm run build-episode -- <slug>`.
    - Verify the final file via `npm run inspect -- output/<slug>.mp4` (`1080×1920`, `30fps`, `hasAudio: true`).
-   - Share the rendered MP4 path, duration, voice used, and sequence summary with the user.
+   - Share the rendered MP4 path (or embed/upload to Drive if requested), duration, voice used, and sequence summary with the user.
