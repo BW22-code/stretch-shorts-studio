@@ -244,17 +244,17 @@ export function generateMuseKit(slug, options = {}) {
   });
 
   const lines = [
-    `# Meta Muse 3D 해부학 영상 프롬프트 키트 — ${episode.title}`,
+    `# 3D 해부학 영상 프롬프트 키트 (Google Flow · Meta Muse 공용) — ${episode.title}`,
     "",
-    `> **인스타그램 릴스(9:16) 상단 3D 스플릿 전용** · 무료 Meta Muse 앱(Muse Video 2)에 그대로 복사·붙여넣기해서 쓰세요.`,
+    `> **인스타그램 릴스 / 유튜브 쇼츠(9:16) 상단 3D 스플릿 전용** · **Google Flow** (Gemini AI Pro 크레딧 / 일일 무료 크레딧) 또는 **Meta Muse** 에 그대로 복사·붙여넣기해서 쓰세요.`,
     "",
     "## 사용 방법 (3단계 · 1분 컷)",
-    "1. **Meta Muse 앱/웹**을 열고 영상 생성(**Muse Video 2**)을 선택합니다.",
-    "2. 각 항목의 **참조 사진(원본 동작 캡처)** 을 첨부하고, 비율은 **`16:9` (가로)** · 길이는 **`4~6초`** 로 맞춘 뒤 아래 **복붙용 프롬프트**를 그대로 붙여넣어 생성합니다.",
-    "3. 완성된 MP4를 다운로드해서 채팅창에 올리거나 아래 경로에 저장한 뒤, AI에게 이렇게 말하세요:",
+    "1. **Google Flow** (`https://flow.google.com`, 모델: `Veo 3.1 Lite` 또는 `Omni 1.2 Flash`) 또는 **Meta Muse** (`Muse Video 2`)를 엽니다.",
+    "2. 각 항목의 **참조 사진(원본 동작 캡처)** 을 첨부(Flow의 경우 Ingredients/프레임 참조)하고, 비율 **`16:9` (가로)** · 길이 **`4~6초`** 로 설정한 뒤 아래 **복붙용 프롬프트**를 그대로 붙여넣어 생성합니다.",
+    "3. 완성된 MP4를 다운로드해서 Antigravity 채팅창에 올리고 아래 한 줄만 말하세요:",
     "",
     "```text",
-    `방금 올린 뮤즈 3D 해부학 영상들을 ${slug} 에피소드 상단 스플릿(top-inset)으로 합쳐서 인스타 릴스 최종 렌더링해줘.`,
+    `방금 올린 3D 해부학 영상들을 ${slug} 에피소드 상단 스플릿(top-inset)으로 합쳐서 최종 릴스 영상 렌더링해줘.`,
     "```",
     "",
     "---",
@@ -270,11 +270,11 @@ export function generateMuseKit(slug, options = {}) {
       lines.push(`- **추천 설정:** 비율 \`${item.aspectRatio}\` · 길이 \`${item.durationSec}초\` · 강조 근육: \`${item.muscles.join(", ")}\``);
       if (item.refImagePath) {
         const relRef = path.relative(ROOT_DIR, item.refImagePath).split(path.sep).join("/");
-        lines.push(`- **뮤즈에 첨부할 참조 사진:** \`${relRef}\``);
+        lines.push(`- **Google Flow / Muse에 첨부할 참조 사진:** \`${relRef}\``);
       }
       lines.push(`- **다운로드 후 저장 경로:** \`${item.targetPublicPath}\` *(또는 채팅창에 바로 업로드)*`);
       lines.push("");
-      lines.push("### 바로 복사해서 붙여넣기 (Meta Muse 프롬프트)");
+      lines.push("### 바로 복사해서 붙여넣기 (Google Flow · Meta Muse 공용 프롬프트)");
       lines.push("```text");
       lines.push(item.prompt);
       lines.push("```");

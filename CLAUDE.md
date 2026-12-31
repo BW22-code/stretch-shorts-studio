@@ -32,13 +32,13 @@ Based on top Korean stretching Shorts analysis, favor **one signature dynamic mo
 - **Back (`view: "back"`):** `neck`, `trapezius`, `shoulders`, `thoracic`, `lumbar`, `glutes`, `hamstrings`, `calves`, `ankles_arch`
 - **Side (`view: "side"`):** `neck`, `shoulders`, `chest`, `thoracic`, `lumbar`, `glutes`, `hip_flexors`, `quads`, `hamstrings`, `calves`, `ankles_arch`
 
-## Theme & 3D / Meta Muse Anatomy Workflow (Instagram Reels & Shorts)
+## Theme & 3D / Google Flow · Meta Muse Anatomy Workflow (Instagram Reels & Shorts)
 - `theme`: defaults to `"warm-wellness"` (soft frosted ivory pills, warm charcoal ink, terracotta/sage organic accents — designed for bright home/pilates interiors). Set `"dark-editorial"` for moody dark gym footage.
-- **Meta Muse (Muse Video 2) 3D Anatomy Workflow (Option A — Free & Highest Motion Quality):**
+- **Google Flow (Veo 3.1 Lite / Omni 1.2 Flash) & Meta Muse 3D Anatomy Workflow (Option A — Free / Gemini AI Pro Credits):**
   - Always populate `anatomy.musePromptHint` (concise English description of the person's exact stretching pose from `sample-frames`) and `anatomy.stepBadge` (`"01"`, `"02"`, ...) in `episode.json`.
-  - Every `npm run build-episode -- <slug>` automatically generates **`output/<slug>-muse-prompts.md`** + reference keyframe JPGs in **`output/<slug>-muse-refs/`**.
-  - **ALWAYS include the copy-paste ready Meta Muse prompt(s) and reference image name(s) in your reply when a video finishes**, so the user can paste directly into the free Meta Muse app (`16:9`, `4~6s`).
-  - When the user brings back the Muse 3D MP4 clip(s), save them to `public/anatomy/` (or `episodes/<slug>/`), set `anatomy.mediaSrc` and `anatomy.layout: "top-inset"`, and re-render. `build-episode.mjs` auto-measures the MP4 duration so it loops seamlessly, mutes Muse audio, hides the header pill while the top strip is active, and places the editorial step/muscle pill cleanly inside Instagram Reels' 4:5 profile grid safe zone (`y: 446px`).
+  - Every `npm run build-episode -- <slug>` (or `npm run muse-kit -- <slug>`) automatically generates **`output/<slug>-muse-prompts.md`** + reference keyframe JPGs in **`output/<slug>-muse-refs/`**.
+  - **ALWAYS include the copy-paste ready Google Flow / Meta Muse prompt(s) and reference image name(s) in your reply** when an episode is designed or built, so the user can paste directly into Google Flow (`https://flow.google.com`, `16:9`, `4~6s`) or Meta Muse.
+  - When the user brings back the 3D MP4 clip(s) from Google Flow / Meta Muse, save them to `public/anatomy/` (or `episodes/<slug>/`), set `anatomy.mediaSrc` and `anatomy.layout: "top-inset"`, and re-render. `build-episode.mjs` auto-measures the MP4 duration so it loops seamlessly, mutes source audio, hides the header pill while the top strip is active, and places the editorial step/muscle pill cleanly inside Instagram Reels' 4:5 profile grid safe zone (`y: 446px`).
 - `anatomy.mediaSrc` also supports transparent 3D PNG cutouts (`npm run cutout-anatomy`, `layout: "floating"`).
 - `anatomy.zoom` / `anatomy.motion`: fallback when `mediaSrc` is omitted — automatically zooms the translucent SVG ~2.3× onto `"upper"`, `"core"`, or `"lower"` with kinetic stretch vectors (`"open"`, `"elongate"`, `"pump"`, `"rotate"`).
 

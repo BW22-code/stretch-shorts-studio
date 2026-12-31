@@ -39,7 +39,7 @@ Use this skill whenever the user wants to produce a new stretching or mobility Y
      - Clean Korean wrapping (no 1–2 char orphan lines) and strict Instagram Reels / Shorts safe-zone clearance (`x <= 890px`, `y <= 1480px`)
    - Refine `episodes/<slug>/episode.json` and re-run `--qa-only` if anything looks off (pass `--force-tts` only if narration text or pauses changed).
 
-4. **Render the final MP4 and hand over the copy-paste Meta Muse 3D prompts**
-   - Run `npm run build-episode -- <slug>`. (This automatically writes `output/<slug>-muse-prompts.md` and extracts pose reference frames into `output/<slug>-muse-refs/`!)
+4. **Render the final MP4 and hand over the copy-paste Google Flow / Meta Muse 3D prompts**
+   - Run `npm run build-episode -- <slug>` (or `npm run muse-kit -- <slug>` if the user wants prompts first before final render). This automatically writes `output/<slug>-muse-prompts.md` and extracts pose reference frames into `output/<slug>-muse-refs/`.
    - Verify the final file via `npm run inspect -- output/<slug>.mp4` (`1080×1920`, `30fps`, `hasAudio: true`).
-   - **MANDATORY:** Read `output/<slug>-muse-prompts.md` and present the **ready-to-copy-paste Meta Muse prompt(s)** + reference keyframe path directly in your reply so the user can immediately paste them into Meta Muse (`16:9`, `4~6s`) and upload the resulting 3D MP4 back to finish the top-inset Reels merge!
+   - **MANDATORY:** Read `output/<slug>-muse-prompts.md` and present the **ready-to-copy-paste Google Flow / Meta Muse prompt(s)** + reference keyframe path directly in your reply so the user can immediately paste them into Google Flow (`flow.google.com`, `16:9`, `4~6s`) or Meta Muse and upload the resulting 3D MP4 back to finish the top-inset Reels merge!
